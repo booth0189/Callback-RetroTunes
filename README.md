@@ -2,136 +2,144 @@
 
 A retro music player for the Commodore Callback 8020. Spinning cassette, chunky pixel covers, and C64, amber, green phosphor and LCD themes. Made for real buttons. Runs on Sailfish OS.
 
-Retro muziekspeler voor Sailfish OS, gemaakt voor de **Commodore Callback 8020**
-(klaptelefoon, scherm 480 × 640, T9-toetsenbord). Werkt ook met aanraken.
+RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also works with touch.
 
-## Wat kan het?
+## Features
 
-- **Formaten:** MP3, FLAC, M4A/AAC, Ogg Vorbis, Opus, WAV (afspelen via GStreamer van het systeem).
-- **Bibliotheek** zoals op de iPod: Artiesten → Albums → Nummers, Albums, Nummers, Genres.
-  Zoekt muziek in *Muziek*, *Downloads* en op de **geheugenkaart**.
-  Bij *Instellingen → Muziekmappen* voeg je zelf mappen toe of haal je ze weg.
-  Verwijderen haalt een map alleen uit de app; de bestanden blijven staan.
-- **Mappen:** blader door de opslag en speel een hele map af, of zet die in een playlist.
-- **Playlists:** maken, hernoemen, verwijderen, nummers toevoegen/verwijderen/verplaatsen.
-  Je kunt een heel album, een artiest of een map in één keer toevoegen.
-  Ze worden opgeslagen als `.m3u8` in `Muziek/Playlists`, dus je kunt ze ook op je computer maken of bewerken.
-- **Slimme lijsten:** Recent toegevoegd, Meest afgespeeld, Recent afgespeeld.
-- **Afspelen:** shuffle, herhalen (alles / één nummer), *Speel hierna*, *Zet in wachtrij*, wachtrij bekijken.
-  De app onthoudt waar je was, ook na opnieuw opstarten.
-- **Zoeken** op titel, artiest of album.
-- **Slaaptimer** (15/30/60/90 min).
-- **Buitenscherm van de 8020:** toont tijdens het afspelen de albumhoes, titel en artiest; daarna weer het gewone scherm.
-  Uitzetten kan bij *Instellingen → Buitenscherm*.
-- **Twee talen:** Nederlands en Engels. De app volgt de taal van de telefoon (Engels als die niet Nederlands is);
-  wisselen kan bij *Instellingen → Taal / Language*.
-- **Eigen hoofdmenu:** zet onderdelen als *Genres* uit bij *Instellingen → Hoofdmenu*. Instellingen blijft altijd staan.
-- **Retro-uiterlijk:** vier kleurenschema's (Commodore 64, amber monitor, groene fosfor, LCD),
-  scanlines, en albumhoezen als gepixelde, geditherde afbeelding in de themakleur (uit te zetten).
-- Albumhoezen uit de tags (MP3/FLAC/M4A/Ogg) of uit `cover.jpg`/`folder.jpg` in de map.
-- Bediening vanaf het vergrendelscherm/koptelefoon via MPRIS (als het systeem dat ondersteunt).
+- **Formats:** MP3, FLAC, M4A/AAC, Ogg Vorbis, Opus and WAV (played through the system's GStreamer).
+- **Library** like on an iPod: Artists → Albums → Songs, plus Albums, Songs and Genres.
+  It looks for music in *Music*, *Downloads* and on the **memory card**.
+  Add or remove folders yourself in *Settings → Music folders*.
+  Removing a folder only takes it out of the app; your files stay where they are.
+- **Folders:** browse the storage and play a whole folder, or add it to a playlist.
+- **Playlists:** create, rename and delete them, and add, remove or move songs.
+  You can add a whole album, artist or folder at once.
+  They are saved as `.m3u8` files in `Music/Playlists`, so you can also make or edit them on your computer.
+- **Smart lists:** Recently added, Most played and Recently played.
+- **Playback:** shuffle, repeat (all / one song), *Play next*, *Add to queue* and a queue view.
+  The app remembers where you were, even after a restart.
+- **Search** by title, artist or album.
+- **Sleep timer** (15/30/60/90 min).
+- **Outer display of the 8020:** shows the album cover, title and artist while music is playing, then returns to the normal screen.
+  You can turn this off in *Settings → Outer display*.
+- **Two languages:** Dutch and English. The app follows the phone's language (English if it isn't Dutch);
+  switch in *Settings → Taal / Language*.
+- **Your own main menu:** hide items such as *Genres* in *Settings → Main menu*. Settings itself always stays visible.
+- **Retro looks:** four colour themes (Commodore 64, amber monitor, green phosphor, LCD),
+  scanlines, and album covers as pixelated, dithered images in the theme colour (can be turned off).
+- Album covers from the tags (MP3/FLAC/M4A/Ogg) or from `cover.jpg`/`folder.jpg` in the folder.
+- Control from the lock screen or headphones through MPRIS (if the system supports it).
 
-## Toetsen
+## Keys
 
-| Toets | In lijsten | Op *Nu speelt* |
+| Key | In lists | On *Now playing* |
 |---|---|---|
-| ▲ ▼ (of 2 / 8) | omhoog / omlaag | 10 s vooruit / terug |
-| OK | openen / afspelen | afspelen / pauze |
-| OK lang ingedrukt, Menu of F1 | opties (playlist, wachtrij, …) | opties |
-| ▶ rechts | openen | volgend nummer |
-| ◀ links, Terug, C | terug | vorig nummer (Terug = terug) |
-| 7 / 9 | pagina omhoog / omlaag | |
-| 5 | afspelen / pauze | afspelen / pauze |
-| 4 / 6 | vorig / volgend nummer | vorig / volgend nummer |
-| 1 / 3 | 10 s terug / vooruit | 10 s terug / vooruit |
-| \* | shuffle aan/uit | shuffle aan/uit |
-| # | herhalen: uit → alles → één | idem |
-| 0 of F2 | naar *Nu speelt* | |
+| ▲ ▼ (or 2 / 8) | up / down | 10 s forward / back |
+| OK | open / play | play / pause |
+| Hold OK, Menu or F1 | options (playlist, queue, …) | options |
+| ▶ right | open | next song |
+| ◀ left, Back, C | back | previous song (Back = back) |
+| 7 / 9 | page up / down | |
+| 5 | play / pause | play / pause |
+| 4 / 6 | previous / next song | previous / next song |
+| 1 / 3 | 10 s back / forward | 10 s back / forward |
+| \* | shuffle on/off | shuffle on/off |
+| # | repeat: off → all → one | same |
+| 0 or F2 | go to *Now playing* | |
 
-Een playlist maken: *Playlists → + Nieuwe playlist*, of houd **OK** ingedrukt op een nummer, album,
-artiest of map en kies **Voeg toe aan playlist**.
+To make a playlist, choose *Playlists → + New playlist*, or hold **OK** on a song, album,
+artist or folder and choose **Add to playlist**.
 
-## Bouwen
+## Building
 
-Je hebt de **Sailfish SDK** nodig: <https://docs.sailfishos.org/Tools/Sailfish_SDK/>.
-Op een Mac gebruikt die Docker of VirtualBox voor de build-engine.
+You need the **Sailfish SDK**: <https://docs.sailfishos.org/Tools/Sailfish_SDK/>.
+On a Mac it uses Docker or VirtualBox for the build engine.
 
-1. Kijk eerst op de telefoon welke versie en architectuur hij heeft:
-   *Instellingen → Over dit apparaat*, of in de terminal `uname -m`
-   (`aarch64` = 64-bit, `armv7l` = 32-bit; de Helio G81 is vrijwel zeker `aarch64`).
-2. Met de SDK-IDE: open `harbour-retrotunes.pro`, kies de kit
-   `SailfishOS-<versie>-aarch64`, en kies *Build → Deploy* (als RPM).
-3. Of op de commandoregel, in deze map:
+1. First check which version and architecture the phone has:
+   *Settings → About product*, or run `uname -m` in the terminal
+   (`aarch64` = 64-bit, `armv7l` = 32-bit; the 8020 uses `aarch64`).
+2. With the SDK IDE: open `harbour-retrotunes.pro`, select the kit
+   `SailfishOS-<version>-aarch64`, and choose *Build → Deploy* (as RPM).
+3. Or on the command line, in this folder:
 
    ```bash
-   sfdk config target=SailfishOS-5.0.0.62-aarch64
+   sfdk config target=SailfishOS-5.1.0.11-aarch64
    ```
 
    ```bash
    sfdk build
    ```
 
-   Het pakket komt in `RPMS/harbour-retrotunes-1.4.0-1.aarch64.rpm`.
-   (Pas het versienummer van het target aan naar wat `sfdk tools list` toont.)
+   The package ends up in `RPMS/harbour-retrotunes-1.4.0-1.aarch64.rpm`.
+   (Change the target's version number to one that `sfdk tools list` shows.)
 
-## Installeren op de telefoon
+## Installing on the phone
 
-1. Zet op de telefoon *Instellingen → Onbetrouwbare software* (Untrusted software) aan,
-   of zet de ontwikkelaarsmodus aan.
-2. Kopieer het `.rpm`-bestand naar de telefoon (USB of geheugenkaart) en tik erop in de bestandsbeheerder.
-   Of via de terminal/SSH:
+1. On the phone, turn on *Settings → Untrusted software*, or enable developer mode.
+2. Copy the `.rpm` file to the phone (USB or memory card) and tap it in the file manager.
+   Or use the terminal/SSH:
 
    ```bash
    devel-su pkcon install-local harbour-retrotunes-1.4.0-1.aarch64.rpm
    ```
 
-## Testen in de emulator als Commodore 8020
+3. Open the app once, so it can set up the outer display.
 
-In de Sailfish SDK staat een eigen toestelmodel **Commodore Callback 8020** (scherm 480 × 640).
-Zet de emulator erop met:
+## Testing in the emulator as a Commodore 8020
+
+These tools are for Windows. They need a device model called **Commodore Callback 8020** (480 × 640 screen)
+in the Sailfish SDK. If your SDK doesn't have it, add it yourself first. Then apply it to the emulator:
 
 ```bash
 sfdk emulator set SailfishOS-5.1.0.11 device-model="Commodore Callback 8020" downscale=no
 ```
 
-**Als één telefoon:** dubbelklik op `tools/8020-emulator.cmd`. Dat opent de opengeklapte 8020 met het
-emulatorscherm ingebouwd in de bovenste helft (aanraakbaar met de muis) en het toetsenbord eronder.
-Draait de emulator nog niet, dan wordt hij gestart. Het display staat op **ware grootte** (3,25", 49,5 × 66 mm) en de telefoon is in dezelfde verhouding geschaald (ca. 64 × 221 mm; echt: 61 × 228 mm, de tekening van Commodore is iets gedrongener); de echte afmetingen van je beeldscherm worden uit de monitorgegevens (EDID) gehaald. Bij de eerste keer vraagt VirtualBox of hij naar de
-schaalbare modus mag: kies *Switchen* (en vink "niet opnieuw tonen" aan).
+**As one phone:** double-click `tools/8020-emulator.cmd`. This opens the unfolded 8020 with the
+emulator screen built into the top half (you can tap it with the mouse) and the keypad below it.
+It starts the emulator if it isn't running yet. The picture of the phone, `tools/8020-voorkant.png`,
+is not included in this repository because it was cut from Commodore's technical drawing.
 
-Je kunt ook je eigen pc-toetsenbord gebruiken terwijl het telefoonvenster actief is: pijltjes, Enter (OK),
-Esc/Backspace (terug), F1, F2 (C=), F3, 0–9, \* en #. Het automatisch "vangen" van het toetsenbord door
-VirtualBox staat uit (`VBoxManage setextradata global GUI/Input/AutoCapture false`), zodat je toetsenbord
-in andere programma's gewoon blijft werken.
+The display is shown at **actual size** (3.25", 49.5 × 66 mm), based on the monitor's own size data (EDID).
+The phone is scaled by the same factor (about 64 × 221 mm; the real one is 61 × 228 mm, because
+Commodore's drawing is slightly stockier). The first time, VirtualBox asks whether it may switch to
+scaled mode: choose *Switch* and tick the box to not show the message again.
 
-Alleen het toetsenbord als los venster: dubbelklik op `tools/8020-toetsenbord.cmd`. Dat opent een venster met het toetsenbord
-van de 8020, ingedeeld zoals op de technische tekening op commodore.net: softkeys, navigatiekruis met OK,
-groene en rode toets, F1 / C= / F3 en de T9-toetsen. Elke knop stuurt een toets naar de emulator
-(OK ingedrukt houden werkt ook). Welke toetscodes de echte 8020 stuurt is nog niet bekend; in het venster:
+You can also use your PC keyboard while the phone window is active: arrow keys, Enter (OK),
+Esc/Backspace (back), F1, F2 (C=), F3, 0–9, \* and #. To keep VirtualBox from capturing your keyboard
+while you work in other programs, turn off auto-capture:
+`VBoxManage setextradata global GUI/Input/AutoCapture false`.
 
-| Knop | Stuurt | In RetroTunes |
+**Keypad only:** double-click `tools/8020-toetsenbord.cmd`. This opens a window with the 8020's keypad,
+laid out like the technical drawing on commodore.net: softkeys, navigation pad with OK,
+green and red keys, F1 / C= / F3 and the T9 keys. Each button sends a key to the emulator
+(holding OK works too). Not all key codes of the real 8020 are known yet; in this window:
+
+| Button | Sends | In RetroTunes |
 |---|---|---|
-| linker softkey | Menu | opties |
-| rechter softkey, rode toets | Esc | terug |
-| groene toets | 5 | afspelen / pauze |
-| F1 | F1 | opties |
-| C= | F2 | naar *Nu speelt* |
-| F3 | F3 | (nog niets) |
+| left softkey | Menu | options |
+| right softkey, red key | Esc | back |
+| green key | 5 | play / pause |
+| F1 | F1 | options |
+| C= | F2 | go to *Now playing* |
+| F3 | F3 | (nothing yet) |
 
-## Projectindeling
+## Project layout
 
 ```
-src/tagreader.*      tags en duur lezen (MP3/FLAC/M4A/Ogg/Opus), zonder externe bibliotheken
-src/library.*        muziek zoeken en indexeren (met cache), artiesten/albums/genres, statistieken
-src/playlists.*      .m3u8-playlists in Muziek/Playlists
-src/playqueue.*      wachtrij, shuffle, herhalen, onthouden waar je was
-src/coverprovider.*  albumhoezen (+ retro-dithering)
-qml/components/      thema (Retro), speler (Player), lijst, pagina-basis
-qml/pages/           schermen: hoofdmenu, bladeren, Nu speelt, opties, instellingen
-tests/               test voor de tag-lezer (draait op elke computer met een C++-compiler)
+src/tagreader.*      reads tags and duration (MP3/FLAC/M4A/Ogg/Opus) without external libraries
+src/library.*        finds and indexes music (with cache), artists/albums/genres, statistics
+src/playlists.*      .m3u8 playlists in Music/Playlists
+src/playqueue.*      queue, shuffle, repeat, remembers where you were
+src/coverprovider.*  album covers (+ retro dithering)
+qml/components/      theme (Retro), player (Player), list, base page
+qml/i18n/            Dutch and English texts
+qml/pages/           screens: main menu, browsing, Now playing, options, settings
+outer/               the 8020's outer display
+tests/               test for the tag reader (runs on any computer with a C++ compiler)
+tools/               8020 phone window and keypad for the emulator (Windows)
 ```
 
-De tag-lezer-test draaien (op Mac/Linux):
+To run the tag reader test (on Mac/Linux):
 
 ```bash
 python3 tests/make_samples.py /tmp/rt-samples && c++ -std=c++11 tests/test_tags.cpp src/tagreader.cpp -o /tmp/rt-test && /tmp/rt-test /tmp/rt-samples
