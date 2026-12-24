@@ -6,3 +6,11 @@ Makefile
 /harbour-retrotunes
 .DS_Store
 Thumbs.db
+
+# Alleen lokaal: afbeeldingen met albumhoezen of met de tekening van commodore.net
+mockup/8020-emulator.png
+mockup/buitenscherm-1.4.0.png
+mockup/nu-speelt-cassette.png
+mockup/toetsuitleg-voor-en-na-1.2.7.png
+mockup/versie-1.2.8.png
+tools/8020-voorkant.png
