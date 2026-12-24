@@ -70,8 +70,8 @@ On a Mac it uses Docker or VirtualBox for the build engine.
    sfdk build
    ```
 
-   The package ends up in `RPMS/harbour-retrotunes-1.4.1-1.aarch64.rpm`.
-   In the releases this file is called `RetroTunes1.4.1.rpm`.
+   The package ends up in `RPMS/harbour-retrotunes-1.4.2-1.aarch64.rpm`.
+   In the releases this file is called `RetroTunes1.4.2.rpm`.
    (Change the target's version number to one that `sfdk tools list` shows.)
 
 ## Installing on the phone
@@ -83,7 +83,7 @@ Download the latest `.rpm` from [Releases](https://github.com/booth0189/Callback
    Or use the terminal/SSH:
 
    ```bash
-   devel-su pkcon install-local RetroTunes1.4.1.rpm
+   devel-su pkcon install-local RetroTunes1.4.2.rpm
    ```
 
 3. Open the app once, so it can set up the outer display.

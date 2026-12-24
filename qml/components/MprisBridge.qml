@@ -15,7 +15,7 @@ MprisPlayer {
     canPlay: true
     canSeek: false
 
-    playbackStatus: Player.isPlaying ? Mpris.Playing : (Player.hasTrack ? Mpris.Paused : Mpris.Stopped)
+    playbackStatus: Player.playingSteady ? Mpris.Playing : (Player.hasTrack ? Mpris.Paused : Mpris.Stopped)
 
     metaData {
         title: Player.currentInfo.title || ""

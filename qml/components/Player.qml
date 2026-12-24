@@ -13,14 +13,33 @@ QtObject {
     readonly property real duration: media.duration > 0 ? media.duration : currentInfo.duration || 0
     readonly property var currentInfo: queue.currentPath !== "" ? infoFor(queue.currentPath, library.english) : ({})
 
+    // Tussen twee nummers staat de speler heel even stil. Voor het vergrendel- en
+    // buitenscherm telt dat als doorspelen, anders knippert daar het gewone scherm.
+    property bool changing: false
+    readonly property bool playingSteady: isPlaying || changing
+    property Timer changeTimer: Timer {
+        interval: 2500
+        onTriggered: player.changing = false
+    }
+    function beginChange() {
+        changing = true
+        changeTimer.restart()
+    }
+
+    // Pas na de EndOfMedia-melding verder: play() tijdens die melding wordt soms weer gestopt
+    property Timer advanceTimer: Timer {
+        interval: 0
+        onTriggered: player.trackEnded()
+    }
+
     property real pendingSeek: queue.savedPosition
 
     // Hoes als los bestand, voor het vergrendelscherm en het buitenscherm
     property string artUrl: ""
-    readonly property string artPath: isPlaying ? queue.currentPath : ""
+    readonly property string artPath: isPlaying || artUrl !== "" ? queue.currentPath : ""
     onArtPathChanged: if (artPath !== "") artTimer.restart()
     property Timer artTimer: Timer {
-        interval: 200
+        interval: 30
         onTriggered: player.artUrl = library.exportCover(queue.currentPath)
     }
     property string countedPath: ""
@@ -46,9 +65,10 @@ QtObject {
         autoLoad: true
 
         onStatusChanged: {
-            if (status === MediaPlayer.EndOfMedia)
-                player.trackEnded()
-            else if (status === MediaPlayer.Loaded || status === MediaPlayer.Buffered)
+            if (status === MediaPlayer.EndOfMedia) {
+                player.beginChange()
+                player.advanceTimer.restart()
+            } else if (status === MediaPlayer.Loaded || status === MediaPlayer.Buffered)
                 player.errorStreak = 0
         }
         onPlaybackStateChanged: {
@@ -76,8 +96,10 @@ QtObject {
     property Timer skipTimer: Timer {
         interval: 800
         onTriggered: {
-            if (queue.next(true))
+            if (queue.next(true)) {
+                player.beginChange()
                 player.media.play()
+            }
         }
     }
 
@@ -94,7 +116,7 @@ QtObject {
         running: player.sleepMinutes > 0
         onTriggered: {
             if (Date.now() >= player.sleepEndsAt) {
-                player.media.pause()
+                player.pause()
                 player.sleepMinutes = 0
                 player.notify(Lang.t("Slaaptimer: gepauzeerd", "Sleep timer: paused"))
             }
@@ -143,36 +165,43 @@ QtObject {
         media.play()
     }
 
-    function pause() { media.pause() }
+    function pause() {
+        changing = false
+        media.pause()
+    }
 
     function toggle() {
         if (isPlaying)
-            media.pause()
+            pause()
         else
             play()
     }
 
     function next() {
-        var wasPlaying = isPlaying
+        var wasPlaying = playingSteady
         pendingSeek = 0
         if (queue.next(false)) {
-            if (wasPlaying)
+            if (wasPlaying) {
+                beginChange()
                 media.play()
+            }
         } else {
             notify(Lang.t("Einde van de lijst", "End of the list"))
         }
     }
 
     function previous() {
-        var wasPlaying = isPlaying
+        var wasPlaying = playingSteady
         pendingSeek = 0
         if (media.position > 3000) {
             media.seek(0)
             return
         }
         if (queue.previous()) {
-            if (wasPlaying)
+            if (wasPlaying) {
+                beginChange()
                 media.play()
+            }
         } else {
             media.seek(0)
         }
@@ -202,6 +231,7 @@ QtObject {
             media.play()
         } else {
             // Einde van de wachtrij: terug naar het eerste nummer, gestopt
+            changing = false
             queue.jumpTo(0)
             media.stop()
         }
@@ -277,7 +307,7 @@ QtObject {
             requestNowPlaying()
             return true
         case Qt.Key_MediaStop:
-            media.pause()
+            pause()
             return true
         }
         return false

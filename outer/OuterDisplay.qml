@@ -17,7 +17,19 @@ Rectangle {
 
     readonly property string stockFace: "/usr/share/feature-commodore/auxdisplay/AuxDisplay.qml"
     readonly property var player: playerLoader.item
-    readonly property bool showMusic: !ringing && player !== null && player.playing
+    // Bij een nieuw nummer meldt de speler soms heel even "gestopt"; dan blijft de hoes staan
+    readonly property bool playing: player !== null && player.playing
+    property bool holding: false
+    readonly property bool showMusic: !ringing && player !== null && player.service !== "" && (playing || holding)
+    onPlayingChanged: {
+        if (playing) {
+            holdTimer.stop()
+            holding = true
+        } else {
+            holdTimer.restart()
+        }
+    }
+    Timer { id: holdTimer; interval: 1500; onTriggered: face.holding = false }
 
     width: 128
     height: 160
@@ -87,22 +99,55 @@ Rectangle {
 
         Text {
             anchors.centerIn: cover
-            visible: cover.status !== Image.Ready
+            visible: !cover.hasCover
             color: "#a5a0ff"
             font.pixelSize: 64
             text: "♫"
         }
-        Image {
+        // Twee afbeeldingen: de oude hoes blijft staan tot de nieuwe geladen is
+        Item {
             id: cover
             x: 11
             y: 18
             width: 106
             height: 106
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            sourceSize { width: 212; height: 212 }
-            smooth: true
-            source: face.player ? face.player.cover : ""
+
+            readonly property string wanted: face.player ? face.player.cover : ""
+            property Image front: imageA
+            readonly property bool hasCover: wanted !== "" && front.status === Image.Ready
+
+            function load() {
+                if (wanted === "" || String(front.source) === wanted)
+                    return
+                var back = front === imageA ? imageB : imageA
+                back.source = wanted
+                swap(back)
+            }
+            function swap(image) {
+                if (image !== front && image.status === Image.Ready && String(image.source) === wanted)
+                    front = image
+            }
+            onWantedChanged: load()
+            Component.onCompleted: load()
+
+            Image {
+                id: imageA
+                anchors.fill: parent
+                visible: cover.hasCover && cover.front === imageA
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                sourceSize { width: 212; height: 212 }
+                onStatusChanged: cover.swap(imageA)
+            }
+            Image {
+                id: imageB
+                anchors.fill: parent
+                visible: cover.hasCover && cover.front === imageB
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                sourceSize { width: 212; height: 212 }
+                onStatusChanged: cover.swap(imageB)
+            }
         }
 
         ScrollText {
