@@ -3,7 +3,7 @@
 
 Name:       harbour-retrotunes
 Summary:    Retro music player for the Commodore Callback 8020
-Version:    1.4.2
+Version:    1.4.3
 Release:    1
 License:    MIT
 URL:        https://github.com/booth0189/Callback-RetroTunes
@@ -35,7 +35,9 @@ repeat. It can be controlled entirely with the keys.
 %install
 %qmake5_install
 
+# CallRack leest hier de geinstalleerde versie; gaat vanzelf mee met Version
 desktop-file-install --delete-original \
+  --set-key=X-CallRack-Version --set-value=%{version} \
   --dir %{buildroot}%{_datadir}/applications \
    %{buildroot}%{_datadir}/applications/*.desktop
 
