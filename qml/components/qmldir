@@ -1,0 +1,7 @@
+singleton Retro 1.0 Retro.qml
+singleton Player 1.0 Player.qml
+RetroPage 1.0 RetroPage.qml
+RetroList 1.0 RetroList.qml
+RetroButton 1.0 RetroButton.qml
+Cassette 1.0 Cassette.qml
+OuterControl 1.0 OuterControl.qml

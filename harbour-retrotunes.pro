@@ -1,0 +1,44 @@
+# RetroTunes - retro muziekspeler voor Sailfish OS (Commodore Callback 8020)
+
+TARGET = harbour-retrotunes
+
+CONFIG += sailfishapp c++11
+
+# Versie komt uit rpm/harbour-retrotunes.spec (via %qmake5 VERSION=...)
+isEmpty(VERSION): VERSION = 0.0.0
+DEFINES += APP_VERSION=\\\"$$VERSION\\\"
+QT += qml quick
+
+SOURCES += \
+    src/main.cpp \
+    src/tagreader.cpp \
+    src/library.cpp \
+    src/playlists.cpp \
+    src/playqueue.cpp \
+    src/coverprovider.cpp
+
+HEADERS += \
+    src/tagreader.h \
+    src/library.h \
+    src/playlists.h \
+    src/playqueue.h \
+    src/coverprovider.h
+
+# Eigen map per versie: het startscherm onthoudt QML op bestandsnaam
+outer.files = outer/*.qml
+outer.path = /usr/share/$${TARGET}/outer/$${VERSION}
+INSTALLS += outer
+
+DISTFILES += \
+    outer/*.qml \
+    qml/harbour-retrotunes.qml \
+    qml/cover/CoverPage.qml \
+    qml/components/*.qml \
+    qml/components/qmldir \
+    qml/i18n/*.qml \
+    qml/i18n/qmldir \
+    qml/pages/*.qml \
+    rpm/harbour-retrotunes.spec \
+    harbour-retrotunes.desktop
+
+SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172

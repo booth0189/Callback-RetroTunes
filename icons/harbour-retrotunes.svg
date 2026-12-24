@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="86" height="86" viewBox="0 0 86 86">
+<defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="12.8" y1="73.2" x2="85.3" y2="0.7">
+<stop offset="0" stop-color="#2b1f6e"/><stop offset="1" stop-color="#7b6cf2"/>
+</linearGradient></defs>
+<path fill="url(#bg)" d="M84.277,0.3H43C19.417,0.3,0.3,19.417,0.3,43c0,23.582,19.117,42.7,42.7,42.7S85.7,66.582,85.7,43V1.723C85.7,0.937,85.063,0.3,84.277,0.3z"/>
+<rect x="13" y="27" width="60" height="40" rx="4.5" fill="#1b1450" opacity="0.35"/>
+<rect x="13" y="24" width="60" height="40" rx="4.5" fill="#d6d2ff"/>
+<circle cx="16.5" cy="27.5" r="1.1" fill="#9d96e6"/>
+<circle cx="69.5" cy="27.5" r="1.1" fill="#9d96e6"/>
+<circle cx="16.5" cy="60.5" r="1.1" fill="#9d96e6"/>
+<circle cx="69.5" cy="60.5" r="1.1" fill="#9d96e6"/>
+<rect x="18" y="28" width="50" height="25" rx="2.5" fill="#fff7e4"/>
+<rect x="18" y="30.5" width="50" height="1.5" fill="#e8483f"/>
+<rect x="18" y="32" width="50" height="1.5" fill="#f39a2b"/>
+<rect x="18" y="33.5" width="50" height="1.5" fill="#f5d334"/>
+<rect x="18" y="35" width="50" height="1.5" fill="#53b848"/>
+<rect x="18" y="36.5" width="50" height="1.5" fill="#3f7fe0"/>
+<rect x="27" y="39.5" width="32" height="11" rx="5.5" fill="#352879"/>
+<rect x="35" y="48.2" width="16" height="0.9" fill="#8a5f3a"/>
+<circle cx="34.5" cy="45" r="4" fill="#8a5f3a"/>
+<circle cx="34.5" cy="45" r="2.9" fill="#fff7e4"/>
+<circle cx="34.5" cy="45" r="1.5" fill="#352879"/>
+<circle cx="51.5" cy="45" r="4" fill="#8a5f3a"/>
+<circle cx="51.5" cy="45" r="2.9" fill="#fff7e4"/>
+<circle cx="51.5" cy="45" r="1.5" fill="#352879"/>
+<polygon points="26,64 30.5,56.5 55.5,56.5 60,64" fill="#aaa3f2"/>
+<circle cx="35.5" cy="60.5" r="1.4" fill="#352879"/>
+<circle cx="50.5" cy="60.5" r="1.4" fill="#352879"/>
+<rect x="41" y="59.3" width="4" height="2.4" fill="#352879"/>
+</svg>

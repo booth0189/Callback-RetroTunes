@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-retrotunes
+Exec=harbour-retrotunes
+Name=RetroTunes
+Name[nl]=RetroTunes
+Comment=Retro music player
+Comment[nl]=Retro muziekspeler
+
+[X-Sailjail]
+Permissions=Audio;Music;Downloads;RemovableMedia
+OrganizationName=org.retrotunes
+ApplicationName=harbour-retrotunes

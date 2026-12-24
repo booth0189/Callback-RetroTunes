@@ -1,0 +1,8 @@
+# Bouwresultaten
+RPMS/
+*.o
+moc_*
+Makefile
+/harbour-retrotunes
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1038 @@
+<title>RetroTunes mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: telefoon links (binnenscherm + toetsenbord), uitleg rechts; op smalle schermen onder elkaar. */
+:root {
+  --desk: #1b1a22;
+  --desk-2: #24232d;
+  --body: #6f8a8e;      /* behuizing, teal zoals de Callback */
+  --body-dark: #4f6669;
+  --key: #d9dfe0;
+  --key-ink: #1d2628;
+  --ink: #e9e6f2;
+  --ink-dim: #a7a3b8;
+  --mono: "IBM Plex Mono", "DejaVu Sans Mono", Menlo, monospace;
+  --sans: "Space Grotesk", system-ui, sans-serif;
+  color-scheme: dark;
+  /* thema van het scherm (wordt door JS gezet) */
+  --bg: #352879; --fg: #a5a0ff; --dim: #7469c4;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--desk); color: var(--ink); font-family: var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 40px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start; }
+@media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+
+/* ---------------- telefoon ---------------- */
+.phone {
+  --w: min(360px, calc(100vw - 72px));
+  width: calc(var(--w) + 28px);
+  background: linear-gradient(160deg, var(--body), var(--body-dark));
+  border-radius: 34px; padding: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.speaker { width: 64px; height: 6px; border-radius: 3px; background: #2b3536; margin: 4px auto 12px; }
+.screen {
+  --u: calc(var(--w) / 480);
+  position: relative; width: var(--w); height: calc(var(--w) * 640 / 480);
+  background: var(--bg); color: var(--fg); overflow: hidden; border-radius: 6px;
+  font-family: var(--mono); outline: 3px solid #101415;
+  user-select: none;
+}
+.hdr { height: calc(50 * var(--u)); display: flex; align-items: center; gap: calc(6 * var(--u));
+  padding: 0 calc(12 * var(--u)); border-bottom: max(2px, calc(2 * var(--u))) solid var(--fg); }
+.hdr .st { width: calc(30 * var(--u)); font-size: calc(18 * var(--u)); font-weight: 700; }
+.hdr .tt { flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: calc(24 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hdr .ck { font-size: calc(18 * var(--u)); font-variant-numeric: tabular-nums; }
+.content { position: absolute; top: calc(50 * var(--u)); left: 0; right: 0; bottom: 0; }
+
+.list { position: absolute; inset: 0; overflow: hidden; }
+.list.with-footer { bottom: calc(40 * var(--u)); }
+.row { display: flex; align-items: center; gap: calc(12 * var(--u)); padding: 0 calc(12 * var(--u)); height: calc(58 * var(--u)); cursor: pointer; }
+.row.tall { height: calc(70 * var(--u)); }
+.row.sel { background: var(--fg); color: var(--bg); }
+.row .txt { flex: 1; min-width: 0; }
+.row .t { font-size: calc(24 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.sel .t { font-weight: 700; }
+.row .s { font-size: calc(18 * var(--u)); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.sel .s { color: var(--bg); }
+.row .v { font-weight: 700; font-size: calc(24 * var(--u)); }
+.row .v.small { font-size: calc(18 * var(--u)); }
+.row canvas { width: calc(58 * var(--u)); height: calc(58 * var(--u)); border: 1px solid var(--dim); image-rendering: pixelated; flex: none; }
+.row.sel canvas { border-color: var(--bg); }
+.scrollbar { position: absolute; right: 0; width: max(3px, calc(4 * var(--u))); background: var(--dim); }
+.footer { position: absolute; left: 0; right: 0; bottom: 0; height: calc(40 * var(--u)); border-top: 1px solid var(--dim);
+  display: grid; place-items: center; font-size: calc(18 * var(--u)); color: var(--dim); }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: calc(40 * var(--u)); color: var(--dim); font-size: calc(22 * var(--u)); white-space: pre-line; }
+
+/* nu speelt */
+.np { position: absolute; inset: 0; padding: calc(12 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.np .top { display: flex; justify-content: space-between; font-size: calc(18 * var(--u)); }
+.np .top .a { color: var(--dim); }
+.np .top .b { font-weight: 700; }
+.np .cover { align-self: center; width: calc(205 * var(--u)); height: calc(205 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--fg); padding: calc(4 * var(--u)); cursor: pointer; }
+.np .cover canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.np .cassette { align-self: center; width: calc(440 * var(--u)); height: calc(273 * var(--u)); cursor: pointer; }
+.np .cassette canvas { width: 100%; height: 100%; display: block; }
+.np .title { text-align: center; font-weight: 700; font-size: calc(30 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np .artist { text-align: center; font-size: calc(24 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np .album { text-align: center; font-size: calc(18 * var(--u)); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np .bar { display: flex; gap: max(1px, calc(2 * var(--u))); height: calc(22 * var(--u)); cursor: pointer; }
+.np .bar i { flex: 1; border: 1px solid var(--dim); }
+.np .bar i.on { background: var(--fg); }
+.np .times { display: flex; justify-content: space-between; font-size: calc(18 * var(--u)); font-variant-numeric: tabular-nums; }
+.np .btns { display: flex; justify-content: center; gap: calc(12 * var(--u)); }
+.np .btns button { font-family: var(--mono); background: transparent; color: var(--fg); border: max(2px, calc(2 * var(--u))) solid var(--fg);
+  width: calc(110 * var(--u)); height: calc(64 * var(--u)); font-size: calc(24 * var(--u)); font-weight: 700; cursor: pointer; }
+.np .btns button.big { font-size: calc(30 * var(--u)); }
+.np .btns button:active { background: var(--fg); color: var(--bg); }
+.np .hint { margin-top: auto; text-align: center; color: var(--dim); font-size: calc(15 * var(--u)); white-space: pre-line; }
+
+/* tekstinvoer */
+.input { position: absolute; inset: 0; padding: calc(24 * var(--u)); display: flex; flex-direction: column; gap: calc(24 * var(--u)); font-size: calc(24 * var(--u)); }
+.input input { font-family: var(--mono); font-size: calc(24 * var(--u)); background: transparent; color: var(--fg); border: max(2px, calc(2 * var(--u))) solid var(--fg);
+  height: calc(58 * var(--u)); padding: 0 calc(12 * var(--u)); outline: none; caret-color: var(--fg); }
+.input .h { color: var(--dim); font-size: calc(18 * var(--u)); }
+
+.toast { position: absolute; left: 50%; bottom: calc(24 * var(--u)); transform: translateX(-50%); max-width: calc(100% - 24 * var(--u));
+  background: var(--fg); color: var(--bg); border: max(2px, calc(2 * var(--u))) solid var(--bg); padding: calc(6 * var(--u)) calc(12 * var(--u));
+  font-weight: 700; font-size: calc(18 * var(--u)); text-align: center; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.toast.on { opacity: 1; }
+.scan { position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0, rgba(0,0,0,.18) 1px, transparent 1px, transparent 3px); }
+.scan[hidden] { display: none !important; }
+
+/* toetsenbord */
+.hinge { height: 14px; margin: 12px -14px; background: linear-gradient(var(--body-dark), #3d5053, var(--body-dark)); }
+.keys { display: grid; gap: 10px; padding: 4px 6px 6px; }
+.navrow { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.side { display: grid; gap: 8px; }
+.ring { position: relative; width: 132px; height: 132px; border-radius: 50%; background: var(--key); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+.ring button { position: absolute; background: transparent; border: 0; color: var(--key-ink); font-size: 16px; cursor: pointer; width: 44px; height: 44px; border-radius: 50%; }
+.ring .up { top: 0; left: 44px; } .ring .dn { bottom: 0; left: 44px; } .ring .lf { left: 0; top: 44px; } .ring .rt { right: 0; top: 44px; }
+.ring .ok { left: 36px; top: 36px; width: 60px; height: 60px; background: #c5ccce; font-family: var(--mono); font-weight: 700; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.k { font-family: var(--mono); background: var(--key); color: var(--key-ink); border: 0; border-radius: 10px; padding: 8px 6px; cursor: pointer;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); line-height: 1.1; min-height: 40px; }
+.k:active, .ring button:active { filter: brightness(.85); }
+.k b { display: block; font-size: 17px; }
+.k small { display: block; font-size: 10px; opacity: .7; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------------- uitleg ---------------- */
+.info { min-width: 0; max-width: 62ch; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); }
+h1 { font-size: 40px; margin: 6px 0 10px; letter-spacing: -.01em; text-wrap: balance; }
+.lead { color: var(--ink-dim); line-height: 1.6; margin: 0 0 24px; }
+h2 { font-size: 15px; margin: 26px 0 10px; letter-spacing: .02em; }
+.themes { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--mono); font-size: 13px; border-radius: 999px; padding: 7px 12px; border: 1px solid #4a4858; background: var(--desk-2); color: var(--ink); cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.chip[aria-pressed="true"] { border-color: var(--ink); }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,.3); }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+td { padding: 6px 8px; border-bottom: 1px solid #33313f; vertical-align: top; line-height: 1.4; }
+td:first-child { font-family: var(--mono); white-space: nowrap; color: #fff; width: 1%; }
+.note { margin-top: 22px; font-size: 13px; color: var(--ink-dim); line-height: 1.55; border-left: 2px solid #4a4858; padding-left: 12px; }
+.tbl { overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+<div class="wrap">
+  <div class="phone" aria-label="Commodore Callback 8020 met RetroTunes">
+    <div class="speaker"></div>
+    <div class="screen" id="screen" tabindex="0" aria-label="Scherm, gebruik de pijltjestoetsen">
+      <div class="hdr"><span class="st" id="st"></span><span class="tt" id="tt"></span><span class="ck" id="ck"></span></div>
+      <div class="content" id="content"></div>
+      <div class="toast" id="toast"></div>
+      <div class="scan" id="scan"></div>
+    </div>
+    <div class="hinge"></div>
+    <div class="keys">
+      <div class="navrow">
+        <div class="side">
+          <button class="k" data-key="menu"><b>F1</b><small>opties</small></button>
+          <button class="k" data-key="back"><b>&#8617;</b><small>terug</small></button>
+        </div>
+        <div class="ring">
+          <button class="up" data-key="up" aria-label="Omhoog">&#9650;</button>
+          <button class="lf" data-key="left" aria-label="Links">&#9664;</button>
+          <button class="ok" data-key="ok" aria-label="OK">OK</button>
+          <button class="rt" data-key="right" aria-label="Rechts">&#9654;</button>
+          <button class="dn" data-key="down" aria-label="Omlaag">&#9660;</button>
+        </div>
+        <div class="side">
+          <button class="k" data-key="0"><b>F2</b><small>nu speelt</small></button>
+          <button class="k" data-key="back"><b>C</b><small>wissen</small></button>
+        </div>
+      </div>
+      <div class="pad">
+        <button class="k" data-key="1"><b>1</b><small>&minus;10 s</small></button>
+        <button class="k" data-key="2"><b>2</b><small>omhoog</small></button>
+        <button class="k" data-key="3"><b>3</b><small>+10 s</small></button>
+        <button class="k" data-key="4"><b>4</b><small>vorige</small></button>
+        <button class="k" data-key="5"><b>5</b><small>pauze</small></button>
+        <button class="k" data-key="6"><b>6</b><small>volgende</small></button>
+        <button class="k" data-key="7"><b>7</b><small>pag. op</small></button>
+        <button class="k" data-key="8"><b>8</b><small>omlaag</small></button>
+        <button class="k" data-key="9"><b>9</b><small>pag. neer</small></button>
+        <button class="k" data-key="*"><b>&lowast;</b><small>shuffle</small></button>
+        <button class="k" data-key="0"><b>0</b><small>nu speelt</small></button>
+        <button class="k" data-key="#"><b>#</b><small>herhalen</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <div class="eyebrow">Mockup · Sailfish OS · 480 &times; 640</div>
+    <h1>RetroTunes</h1>
+    <p class="lead">Een speelbare schets van de muziekspeler op het binnenscherm van de Commodore Callback 8020. Bedien hem met de toetsen onder het scherm, met je toetsenbord of door te klikken. Op <em>Nu speelt</em> draait een cassette met titel en artiest op het etiket. De muziek is verzonnen voorbeeldmuziek en er klinkt niets.</p>
+
+    <h2>Kleurenschema</h2>
+    <div class="themes" id="themes"></div>
+    <h2>Weergave</h2>
+    <div class="toggles">
+      <button class="chip" id="tCass" aria-pressed="true">Cassette op Nu speelt</button>
+      <button class="chip" id="tCovers" aria-pressed="true">Retro hoesjes</button>
+      <button class="chip" id="tScan" aria-pressed="true">Scanlines</button>
+      <button class="chip" id="tHints" aria-pressed="true">Toetshulp</button>
+    </div>
+
+    <h2>Probeer dit</h2>
+    <div class="tbl"><table>
+      <tr><td>OK</td><td>Openen of afspelen. Een nummer kiezen opent <em>Nu speelt</em>.</td></tr>
+      <tr><td>OK lang / F1</td><td>Opties: speel hierna, zet in wachtrij, voeg toe aan playlist, ga naar album.</td></tr>
+      <tr><td>&#9664; / Terug</td><td>Een scherm terug. Op <em>Nu speelt</em> is &#9664; het vorige nummer.</td></tr>
+      <tr><td>5 &middot; 4 / 6</td><td>Pauze, vorig en volgend nummer. Werkt op elk scherm.</td></tr>
+      <tr><td>&lowast; &middot; #</td><td>Shuffle aan/uit, herhalen uit &rarr; alles &rarr; &eacute;&eacute;n nummer.</td></tr>
+      <tr><td>0 / F2</td><td>Direct naar <em>Nu speelt</em>.</td></tr>
+    </table></div>
+    <p class="note">Op je computer: pijltjes, Enter (lang indrukken = opties), Esc of Backspace = terug, M = opties, cijfers, * en #. Op de echte telefoon gebruikt de app het systeemlettertype en de echte albumhoezen uit je muziekbestanden. Die worden in de themakleur omgezet, zoals hier.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // ------------------------------------------------------------------ thema's (zelfde waarden als Retro.qml)
+  var THEMES = {
+    c64:   { name: "Commodore 64", bg: "#352879", fg: "#a5a0ff", dim: "#7469c4" },
+    amber: { name: "Amber monitor", bg: "#140c00", fg: "#ffb000", dim: "#8a5f00" },
+    green: { name: "Groene fosfor", bg: "#021404", fg: "#33ff66", dim: "#1a8a36" },
+    lcd:   { name: "LCD", bg: "#b6c39a", fg: "#1e2a1a", dim: "#5d6b52" }
+  };
+  var ORDER = ["c64", "amber", "green", "lcd"];
+  var S = { theme: "c64", retroCovers: true, scanlines: true, hints: true, cassette: true };
+
+  // ------------------------------------------------------------------ voorbeeldbibliotheek (verzonnen)
+  var LIB = [];
+  var ALBUMS = [
+    ["De Bandrecorders", "Magnetband", 1984, "New Wave", ["Chroomdioxide", "Auto-reverse", "Kant B", "Dolby Uit", "Spoelknop", "Lint in de War", "Walkman Zomer", "Einde Band"]],
+    ["De Bandrecorders", "Ruis & Ritme", 1987, "New Wave", ["Hoge Tonen", "Ritmebox", "Bandsalat", "Stille Kant"]],
+    ["Neon Polder", "Nachttrein naar Zandvoort", 2019, "Synthwave", ["Vertrekhal", "Duinen in Neon", "Laatste Halte", "Kustlijn 1986", "Zoutwaterlicht", "Retourtje"]],
+    ["Sid & de Chips", "Drie Stemmen", 1982, "Chiptune", ["Pulsgolf", "Ruisgenerator", "Filter Open", "Load\"*\",8,1", "Ready.", "Sprite Dans", "Rasterbalk"]],
+    ["Lena Vos", "Kustlicht", 2021, "Folk", ["Eb", "Vloed", "Strandpaviljoen", "Meeuwen bij Nacht", "Wind uit West"]],
+    ["Kassettebende", "Spoel Terug", 1990, "Rock", ["Potlood in de Cassette", "Mixtape voor Jou", "Pauzeknop", "Opnemen", "Snelspoelen"]]
+  ];
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  ALBUMS.forEach(function (a, ai) {
+    a[4].forEach(function (t, ti) {
+      LIB.push({ kind: "track", id: LIB.length, title: t, artist: a[0], album: a[1], year: a[2], genre: a[3], track: ti + 1,
+                 dur: Math.round(150 + rnd() * 160) * 1000, albumIndex: ai, ext: ["mp3", "flac", "m4a", "ogg"][ai % 4] });
+    });
+  });
+  var playlists = {
+    "Fietsen": [2, 9, 15, 27, 31],
+    "Zondagochtend": [24, 25, 26, 22, 12],
+    "Chiptune favorieten": [18, 19, 20, 21]
+  };
+  var plays = {}; [18, 18, 18, 2, 2, 24].forEach(function (i) { plays[i] = (plays[i] || 0) + 1; });
+
+  function fmt(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+  function sortKey(s) { s = s.toLowerCase(); return s.indexOf("the ") === 0 ? s.slice(4) : s; }
+  function byTitle(a, b) { return sortKey(a.title).localeCompare(sortKey(b.title), "nl"); }
+  function trackItem(t) { return { kind: "track", id: t.id, title: t.title, subtitle: t.artist, value: fmt(t.dur) }; }
+  function tracksWhere(f) { return LIB.filter(f); }
+  function artists() {
+    var m = {}; LIB.forEach(function (t) { (m[t.artist] = m[t.artist] || {})[t.album] = 1; });
+    return Object.keys(m).sort(function (a, b) { return sortKey(a).localeCompare(sortKey(b), "nl"); }).map(function (a) {
+      var n = Object.keys(m[a]).length; return { kind: "artist", title: a, subtitle: n === 1 ? "1 album" : n + " albums" };
+    });
+  }
+  function albums(artist) {
+    var list = ALBUMS.map(function (a, i) { return { kind: "album", title: a[1], artist: a[0], year: a[2], albumIndex: i, subtitle: a[0] + " · " + a[2] }; });
+    if (artist) list = list.filter(function (a) { return a.artist === artist; }).sort(function (a, b) { return a.year - b.year; });
+    else list.sort(byTitle);
+    return list;
+  }
+  function genres() {
+    var m = {}; LIB.forEach(function (t) { m[t.genre] = (m[t.genre] || 0) + 1; });
+    return Object.keys(m).sort().map(function (g) { return { kind: "genre", title: g, subtitle: m[g] + " nummers" }; });
+  }
+
+  // ------------------------------------------------------------------ hoesjes (geditherd, zoals de C++ CoverProvider)
+  var coverCache = {};
+  function drawCover(canvas, albumIndex) {
+    var N = 36, th = THEMES[S.theme];
+    var key = albumIndex + "|" + S.theme + "|" + S.retroCovers;
+    canvas.width = N; canvas.height = N;
+    var ctx = canvas.getContext("2d");
+    if (coverCache[key]) { ctx.putImageData(coverCache[key], 0, 0); return; }
+    // eenvoudige "albumhoes": achtergrondverloop + cirkels/strepen, per album anders
+    var src = document.createElement("canvas"); src.width = N; src.height = N;
+    var g = src.getContext("2d");
+    paintArt(g, albumIndex, N);
+    var img = g.getImageData(0, 0, N, N);
+    if (S.retroCovers) {
+      var bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+      var fg = th.fg, tr = parseInt(fg.substr(1, 2), 16), tg = parseInt(fg.substr(3, 2), 16), tb = parseInt(fg.substr(5, 2), 16);
+      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+        var p = (y * N + x) * 4, d = img.data;
+        var lum = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
+        var lvl = Math.max(0, Math.min(3, Math.floor(lum * 3 + (bayer[y & 3][x & 3] + 0.5) / 16 - 0.5 + 0.5)));
+        var f = 0.12 + 0.88 * lvl / 3;
+        d[p] = tr * f; d[p + 1] = tg * f; d[p + 2] = tb * f;
+      }
+    }
+    coverCache[key] = img;
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function paintArt(g, albumIndex, size) {
+    var N = 36, s0 = seed; seed = 1000 + albumIndex * 97;
+    g.save(); g.scale(size / N, size / N);
+    var hue = Math.floor(rnd() * 360);
+    var grad = g.createLinearGradient(0, 0, N, N);
+    grad.addColorStop(0, "hsl(" + hue + ",70%,25%)"); grad.addColorStop(1, "hsl(" + (hue + 60) % 360 + ",80%,60%)");
+    g.fillStyle = grad; g.fillRect(0, 0, N, N);
+    for (var i = 0; i < 4; i++) {
+      g.fillStyle = "hsla(" + (hue + 120 * i) % 360 + ",90%," + (40 + rnd() * 50) + "%,.85)";
+      if (albumIndex % 2) { g.beginPath(); g.arc(rnd() * N, rnd() * N, 4 + rnd() * 12, 0, 7); g.fill(); }
+      else g.fillRect(0, rnd() * N, N, 2 + rnd() * 5);
+    }
+    g.restore(); seed = s0;
+  }
+  var hiRes = {};
+  function hiResCover(albumIndex) {
+    if (!hiRes[albumIndex]) {
+      var c = document.createElement("canvas"); c.width = 240; c.height = 240;
+      paintArt(c.getContext("2d"), albumIndex, 240);
+      hiRes[albumIndex] = c;
+    }
+    return hiRes[albumIndex];
+  }
+
+  // ------------------------------------------------------------------ speler
+  var Q = { items: [], original: [], pos: 0, shuffle: false, repeat: 0, playing: false, position: 0, sleep: 0 };
+  function cur() { return Q.items.length ? LIB[Q.items[Q.pos]] : null; }
+  function shuffled(arr, keep) {
+    var first = arr[keep], rest = arr.filter(function (_, i) { return i !== keep; });
+    for (var i = rest.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = rest[i]; rest[i] = rest[j]; rest[j] = t; }
+    return [first].concat(rest);
+  }
+  function playIds(ids, index, shuffle) {
+    if (!ids.length) { toast("Geen nummers"); return; }
+    Q.original = ids.slice(); Q.shuffle = !!shuffle;
+    if (shuffle) { Q.items = shuffled(ids, index < 0 ? Math.floor(Math.random() * ids.length) : index); Q.pos = 0; }
+    else { Q.items = ids.slice(); Q.pos = Math.max(0, index); }
+    Q.position = 0; Q.playing = true;
+  }
+  function next(auto) {
+    if (!Q.items.length) return;
+    if (auto && Q.repeat === 2) { Q.position = 0; return; }
+    if (Q.pos + 1 < Q.items.length) Q.pos++;
+    else if (Q.repeat) Q.pos = 0;
+    else { if (auto) { Q.playing = false; Q.pos = 0; } else toast("Einde van de lijst"); }
+    Q.position = 0;
+    if (auto && Q.playing && LIB[Q.items[Q.pos]]) plays[Q.items[Q.pos]] = plays[Q.items[Q.pos]] || 0;
+  }
+  function prev() {
+    if (!Q.items.length) return;
+    if (Q.position > 3000) { Q.position = 0; return; }
+    if (Q.pos > 0) Q.pos--; else if (Q.repeat) Q.pos = Q.items.length - 1;
+    Q.position = 0;
+  }
+  function toggle() {
+    if (!Q.items.length) { shuffleAll(); return; }
+    Q.playing = !Q.playing;
+  }
+  function shuffleAll() { playIds(LIB.map(function (t) { return t.id; }), -1, true); }
+  function setShuffle(on) {
+    if (on === Q.shuffle || !Q.items.length) { Q.shuffle = on; return; }
+    var id = Q.items[Q.pos];
+    if (on) { Q.original = Q.items.slice(); Q.items = shuffled(Q.items, Q.pos); Q.pos = 0; }
+    else { Q.items = Q.original.slice(); Q.pos = Math.max(0, Q.items.indexOf(id)); }
+    Q.shuffle = on;
+  }
+  function repeatText() { return ["uit", "alles", "één nummer"][Q.repeat]; }
+  function sleepText() { return Q.sleep ? Q.sleep + " min" : "uit"; }
+
+  setInterval(function () {
+    var t = cur();
+    if (Q.playing && t) {
+      Q.position += 1000 * 8; // versneld, zodat je de balk ziet lopen
+      if (Q.position >= t.dur) { plays[t.id] = (plays[t.id] || 0) + 1; next(true); }
+      refreshDynamic();
+    }
+  }, 1000);
+
+  // ------------------------------------------------------------------ pagina's
+  var stack = [];
+  function push(p) { p.sel = p.sel || 0; stack.push(p); build(top()); render(); }
+  function pop() { if (stack.length > 1) { stack.pop(); build(top()); render(); } }
+  function replace(p) { stack.pop(); push(p); }
+  function top() { return stack[stack.length - 1]; }
+
+  function isTrackMode(m) { return ["songs", "albumTracks", "artistTracks", "genreTracks", "playlist", "smart", "search"].indexOf(m) >= 0; }
+
+  function load(p) {
+    switch (p.mode) {
+      case "artists": return artists();
+      case "artistAlbums": return [{ kind: "allTracks", title: "Alle nummers", arrow: true }].concat(albums(p.artist));
+      case "albums": return albums();
+      case "genres": return genres();
+      case "songs": return LIB.slice().sort(byTitle).map(trackItem);
+      case "albumTracks": return tracksWhere(function (t) { return t.album === p.album; }).map(trackItem);
+      case "artistTracks": return tracksWhere(function (t) { return t.artist === p.artist; }).map(trackItem);
+      case "genreTracks": return tracksWhere(function (t) { return t.genre === p.genre; }).sort(byTitle).map(trackItem);
+      case "search":
+        var q = p.query.toLowerCase();
+        return LIB.filter(function (t) { return (t.title + " " + t.artist + " " + t.album).toLowerCase().indexOf(q) >= 0; }).sort(byTitle).map(trackItem);
+      case "playlist": return (playlists[p.name] || []).map(function (id) { return trackItem(LIB[id]); });
+      case "smart":
+        if (p.smart === "recent") return LIB.slice().reverse().slice(0, 12).map(trackItem);
+        if (p.smart === "most") return Object.keys(plays).filter(function (k) { return plays[k] > 0; }).sort(function (a, b) { return plays[b] - plays[a]; }).map(function (id) { return trackItem(LIB[id]); });
+        return Object.keys(plays).map(function (id) { return trackItem(LIB[id]); });
+      case "playlists":
+        return [{ kind: "newPlaylist", title: "+ Nieuwe playlist" },
+                { kind: "smart", smart: "recent", title: "* Recent toegevoegd" },
+                { kind: "smart", smart: "most", title: "* Meest afgespeeld" },
+                { kind: "smart", smart: "played", title: "* Recent afgespeeld" }]
+          .concat(Object.keys(playlists).sort().map(function (n) { var c = playlists[n].length; return { kind: "playlist", title: n, subtitle: c === 1 ? "1 nummer" : c + " nummers" }; }));
+      case "folders":
+        return [{ kind: "folder", title: "Muziek", subtitle: "/home/defaultuser/Music", path: "music" },
+                { kind: "folder", title: "Geheugenkaart: SD", subtitle: "/run/media/defaultuser/SD", path: "sd" }];
+      case "folder":
+        if (p.path === "music") return [{ kind: "folder", title: "Playlists", path: "pl" }].concat(
+          ["De Bandrecorders", "Lena Vos", "Neon Polder"].map(function (a) { return { kind: "folder", title: a, path: "a:" + a }; }));
+        if (p.path === "sd") return ["Kassettebende", "Sid & de Chips"].map(function (a) { return { kind: "folder", title: a, path: "a:" + a }; });
+        if (p.path === "pl") return [];
+        var a = p.path.slice(2);
+        var items = tracksWhere(function (t) { return t.artist === a; }).map(function (t) {
+          return { kind: "track", id: t.id, title: t.title, subtitle: ("0" + t.track).slice(-2) + " " + t.title + "." + t.ext, value: fmt(t.dur) };
+        });
+        return [{ kind: "playFolder", title: "▶ Speel deze map" }].concat(items);
+      case "queue":
+        return Q.items.map(function (id) { return trackItem(LIB[id]); });
+    }
+    return [];
+  }
+
+  function build(p) {
+    if (p.type === "main") {
+      var m = [];
+      var t = cur();
+      if (t) m.push({ action: "now", title: "Nu speelt", arrow: true, subtitle: t.title + " - " + t.artist });
+      [["playlists", "Playlists"], ["artists", "Artiesten"], ["albums", "Albums"], ["songs", "Nummers"], ["genres", "Genres"],
+       ["folders", "Mappen"], ["search", "Zoeken"]].forEach(function (x) { m.push({ action: x[0], title: x[1], arrow: true }); });
+      m.push({ action: "shuffle", title: "Shuffle alle nummers", value: "⇄" });
+      m.push({ action: "settings", title: "Instellingen", arrow: true });
+      p.items = m;
+    } else if (p.type === "browse") {
+      var items = load(p);
+      if (isTrackMode(p.mode) && items.length)
+        items = [{ kind: "playAll", title: "▶ Alles afspelen" }, { kind: "shuffleAll", title: "⇄ Shuffle" }].concat(items);
+      p.items = items;
+    } else if (p.type === "actions") {
+      p.items = buildActions(p);
+    } else if (p.type === "picker") {
+      p.items = [{ kind: "new", title: "+ Nieuwe playlist" }].concat(Object.keys(playlists).sort().map(function (n) { return { kind: "playlist", title: n }; }));
+    } else if (p.type === "settings") {
+      p.items = [
+        { id: "theme", title: "Kleuren", subtitle: THEMES[S.theme].name, value: ">" },
+        { id: "style", title: "Nu speelt", value: S.cassette ? "cassette" : "hoes" },
+        { id: "covers", title: "Retro hoesjes", value: S.retroCovers ? "aan" : "uit" },
+        { id: "scan", title: "Scanlines", value: S.scanlines ? "aan" : "uit" },
+        { id: "hints", title: "Toetshulp", value: S.hints ? "aan" : "uit" },
+        { id: "sleep", title: "Slaaptimer", value: sleepText() },
+        { id: "rescan", title: "Bibliotheek opnieuw scannen", subtitle: LIB.length + " nummers" },
+        { id: "about", title: "Over RetroTunes", subtitle: "Versie 1.0 · voor Commodore Callback 8020" }
+      ];
+    }
+    if (p.items) p.sel = Math.min(Math.max(0, p.sel), Math.max(0, p.items.length - 1));
+  }
+
+  function idsFor(p, item) {
+    switch (item.kind) {
+      case "track": return [item.id];
+      case "artist": return tracksWhere(function (t) { return t.artist === item.title; }).map(function (t) { return t.id; });
+      case "album": return tracksWhere(function (t) { return t.album === item.title; }).map(function (t) { return t.id; });
+      case "genre": return tracksWhere(function (t) { return t.genre === item.title; }).map(function (t) { return t.id; });
+      case "playlist": return (playlists[item.title] || []).slice();
+      case "allTracks": return tracksWhere(function (t) { return t.artist === p.artist; }).map(function (t) { return t.id; });
+      case "folder": return item.path.indexOf("a:") === 0 ? tracksWhere(function (t) { return t.artist === item.path.slice(2); }).map(function (t) { return t.id; }) : [];
+      case "smart": return load({ mode: "smart", smart: item.smart }).map(function (i) { return i.id; });
+      case "playAll": case "shuffleAll": case "playFolder": return trackIds(p);
+    }
+    return [];
+  }
+  function trackIds(p) { return p.items.filter(function (i) { return i.kind === "track"; }).map(function (i) { return i.id; }); }
+  function trackIndex(p, idx) { var n = 0; for (var i = 0; i < idx; i++) if (p.items[i].kind === "track") n++; return n; }
+
+  function buildActions(p) {
+    var a = [], it = p.item;
+    if (p.confirm) return [{ id: "cancel", title: "Nee, annuleren" }, { id: "deleteYes", title: "Ja, verwijderen" }];
+    if (p.context === "nowplaying") {
+      return [{ id: "addToPlaylist", title: "Voeg toe aan playlist", arrow: true }, { id: "goAlbum", title: "Ga naar album", arrow: true },
+              { id: "goArtist", title: "Ga naar artiest", arrow: true }, { id: "viewQueue", title: "Wachtrij bekijken", arrow: true },
+              { id: "shuffle", title: "Shuffle", value: Q.shuffle ? "aan" : "uit" }, { id: "repeat", title: "Herhalen", value: repeatText() },
+              { id: "sleep", title: "Slaaptimer", value: sleepText() }];
+    }
+    if (p.ids.length) {
+      a.push({ id: "playNow", title: "Nu afspelen" });
+      if (p.ids.length > 1) a.push({ id: "shufflePlay", title: "Shuffle afspelen" });
+      if (p.context !== "queue") { a.push({ id: "playNext", title: "Speel hierna" }); a.push({ id: "append", title: "Zet in wachtrij" }); }
+      a.push({ id: "addToPlaylist", title: "Voeg toe aan playlist", arrow: true });
+    }
+    if (it.kind === "track" && p.context !== "queue") { a.push({ id: "goAlbum", title: "Ga naar album", arrow: true }); a.push({ id: "goArtist", title: "Ga naar artiest", arrow: true }); }
+    if (p.context === "playlist" && it.kind === "track") {
+      a.push({ id: "moveUp", title: "Omhoog verplaatsen" }); a.push({ id: "moveDown", title: "Omlaag verplaatsen" }); a.push({ id: "removeFromPlaylist", title: "Verwijder uit playlist" });
+    }
+    if (p.context === "queue") { a.push({ id: "removeFromQueue", title: "Verwijder uit wachtrij" }); }
+    if (it.kind === "playlist") { a.push({ id: "rename", title: "Naam wijzigen" }); a.push({ id: "deletePlaylist", title: "Playlist verwijderen" }); }
+    return a;
+  }
+
+  function nowPlaying() {
+    if (!cur()) { toast("Er speelt nog niets"); return; }
+    if (top().type !== "now") push({ type: "now", title: "Nu speelt" });
+  }
+
+  function count(n) { return n === 1 ? "1 nummer" : n + " nummers"; }
+
+  // ------------------------------------------------------------------ acties
+  function activate(p, item, idx) {
+    if (!item) return;
+    if (p.type === "main") {
+      var map = { playlists: "Playlists", artists: "Artiesten", albums: "Albums", songs: "Nummers", genres: "Genres", folders: "Mappen" };
+      if (map[item.action]) push({ type: "browse", mode: item.action, title: map[item.action] });
+      else if (item.action === "now") nowPlaying();
+      else if (item.action === "search") push({ type: "input", purpose: "search", title: "Zoeken" });
+      else if (item.action === "shuffle") { shuffleAll(); nowPlaying(); }
+      else if (item.action === "settings") push({ type: "settings", title: "Instellingen" });
+      return;
+    }
+    if (p.type === "settings") {
+      if (item.id === "theme") setTheme(ORDER[(ORDER.indexOf(S.theme) + 1) % ORDER.length]);
+      else if (item.id === "style") setOpt("cassette", !S.cassette);
+      else if (item.id === "covers") setOpt("retroCovers", !S.retroCovers);
+      else if (item.id === "scan") setOpt("scanlines", !S.scanlines);
+      else if (item.id === "hints") setOpt("hints", !S.hints);
+      else if (item.id === "sleep") cycleSleep();
+      else if (item.id === "rescan") toast("Bibliotheek wordt gescand");
+      else if (item.id === "about") toast("Speelt MP3, FLAC, M4A/AAC, Ogg, Opus en WAV. Playlists staan in Muziek/Playlists.");
+      build(p); render(); return;
+    }
+    if (p.type === "picker") {
+      if (item.kind === "new") { replace({ type: "input", purpose: "newPlaylistAdd", ids: p.ids, title: "Nieuwe playlist" }); return; }
+      playlists[item.title] = playlists[item.title].concat(p.ids);
+      toast(count(p.ids.length) + " toegevoegd aan " + item.title); pop(); return;
+    }
+    if (p.type === "actions") { runAction(p, item.id); return; }
+    // browse
+    switch (item.kind) {
+      case "artist": push({ type: "browse", mode: "artistAlbums", artist: item.title, title: item.title }); break;
+      case "allTracks": push({ type: "browse", mode: "artistTracks", artist: p.artist, title: p.artist }); break;
+      case "album": push({ type: "browse", mode: "albumTracks", album: item.title, title: item.title }); break;
+      case "genre": push({ type: "browse", mode: "genreTracks", genre: item.title, title: item.title }); break;
+      case "playlist": push({ type: "browse", mode: "playlist", name: item.title, title: item.title }); break;
+      case "smart": push({ type: "browse", mode: "smart", smart: item.smart, title: item.title.slice(2) }); break;
+      case "newPlaylist": push({ type: "input", purpose: "newPlaylist", title: "Nieuwe playlist" }); break;
+      case "folder": push({ type: "browse", mode: "folder", path: item.path, title: item.title }); break;
+      case "playFolder": case "playAll": playIds(trackIds(p), 0, false); nowPlaying(); break;
+      case "shuffleAll": playIds(trackIds(p), -1, true); nowPlaying(); break;
+      case "track":
+        if (p.mode === "queue") { Q.pos = idx; Q.position = 0; Q.playing = true; pop(); }
+        else { playIds(trackIds(p), trackIndex(p, idx), false); nowPlaying(); }
+        break;
+    }
+  }
+
+  function options(p, item, idx) {
+    if (p.type === "now") {
+      var t = cur(); if (!t) return;
+      push({ type: "actions", title: t.title, context: "nowplaying", item: { kind: "track", id: t.id }, ids: [t.id] });
+      return;
+    }
+    if (p.type !== "browse" || !item || item.kind === "newPlaylist") return;
+    push({ type: "actions", title: item.title, context: p.mode, item: item, ids: idsFor(p, item), plName: p.name,
+           itemIndex: p.mode === "queue" ? idx : trackIndex(p, idx) });
+  }
+
+  function runAction(p, id) {
+    var t = p.item.kind === "track" ? LIB[p.item.id] : null;
+    switch (id) {
+      case "playNow": playIds(p.ids, 0, false); stack.pop(); nowPlaying(); break;
+      case "shufflePlay": playIds(p.ids, -1, true); stack.pop(); nowPlaying(); break;
+      case "playNext":
+        if (!Q.items.length) playIds(p.ids, 0, false), Q.playing = false;
+        else { Array.prototype.splice.apply(Q.items, [Q.pos + 1, 0].concat(p.ids)); Q.original = Q.original.concat(p.ids); }
+        toast("Speelt hierna: " + count(p.ids.length)); pop(); break;
+      case "append":
+        if (!Q.items.length) playIds(p.ids, 0, false), Q.playing = false;
+        else { Q.items = Q.items.concat(p.ids); Q.original = Q.original.concat(p.ids); }
+        toast("In wachtrij: " + count(p.ids.length)); pop(); break;
+      case "addToPlaylist": replace({ type: "picker", title: "Kies playlist", ids: p.ids }); break;
+      case "goAlbum": replace({ type: "browse", mode: "albumTracks", album: t.album, title: t.album }); break;
+      case "goArtist": replace({ type: "browse", mode: "artistAlbums", artist: t.artist, title: t.artist }); break;
+      case "viewQueue": replace({ type: "browse", mode: "queue", title: "Wachtrij", sel: Q.pos }); break;
+      case "shuffle": setShuffle(!Q.shuffle); toast(Q.shuffle ? "Shuffle: aan" : "Shuffle: uit"); build(p); render(); break;
+      case "repeat": Q.repeat = (Q.repeat + 1) % 3; toast("Herhalen: " + repeatText()); build(p); render(); break;
+      case "sleep": cycleSleep(); build(p); render(); break;
+      case "moveUp": case "moveDown":
+        var l = playlists[p.plName], i = p.itemIndex, j = id === "moveUp" ? i - 1 : i + 1;
+        if (j >= 0 && j < l.length) { var x = l[i]; l[i] = l[j]; l[j] = x; }
+        pop(); break;
+      case "removeFromPlaylist": playlists[p.plName].splice(p.itemIndex, 1); toast("Verwijderd uit playlist"); pop(); break;
+      case "removeFromQueue":
+        Q.items.splice(p.itemIndex, 1);
+        if (p.itemIndex < Q.pos) Q.pos--; if (Q.pos >= Q.items.length) Q.pos = Math.max(0, Q.items.length - 1);
+        if (!Q.items.length) Q.playing = false;
+        pop(); break;
+      case "rename": replace({ type: "input", purpose: "rename", oldName: p.item.title, title: "Naam wijzigen" }); break;
+      case "deletePlaylist": p.confirm = true; p.title = "Verwijderen?"; p.sel = 0; build(p); render(); break;
+      case "deleteYes": delete playlists[p.item.title]; toast("Playlist verwijderd"); pop(); break;
+      case "cancel": pop(); break;
+    }
+  }
+
+  function cycleSleep() {
+    var steps = [0, 15, 30, 60, 90]; Q.sleep = steps[(steps.indexOf(Q.sleep) + 1) % steps.length];
+    toast(Q.sleep ? "Slaaptimer: " + Q.sleep + " min" : "Slaaptimer: uit");
+  }
+
+  function acceptInput(p, value) {
+    var v = value.trim();
+    if (!v) { toast("Typ eerst iets"); return; }
+    if (p.purpose === "search") { replace({ type: "browse", mode: "search", query: v, title: "Zoek: " + v }); return; }
+    if (p.purpose === "rename") {
+      if (v !== p.oldName) { if (playlists[v]) { toast("Die naam bestaat al"); return; } playlists[v] = playlists[p.oldName]; delete playlists[p.oldName]; }
+      pop(); return;
+    }
+    if (playlists[v]) { toast("Die naam bestaat al"); return; }
+    playlists[v] = p.ids ? p.ids.slice() : [];
+    toast(p.ids ? count(p.ids.length) + " toegevoegd aan " + v : "Playlist '" + v + "' gemaakt");
+    pop();
+  }
+
+  // ------------------------------------------------------------------ tekenen
+  var $content = document.getElementById("content");
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function isDrill(it) { return it.arrow || ["artist", "album", "genre", "playlist", "folder", "smart"].indexOf(it.kind) >= 0; }
+
+  var lastShownId = -1;
+  function render() {
+    var p = top();
+    lastShownId = cur() ? cur().id : -1;
+    document.getElementById("tt").textContent = p.title;
+    $content.innerHTML = "";
+    if (p.type === "now") renderNow(p);
+    else if (p.type === "input") renderInput(p);
+    else renderList(p);
+    refreshHeader();
+  }
+
+  function renderList(p) {
+    var list = el("div", "list" + (p.type === "main" ? " with-footer" : ""));
+    var showCovers = p.type === "browse" && (p.mode === "albums" || p.mode === "artistAlbums");
+    var currentId = cur() ? cur().id : -1;
+    p.items.forEach(function (it, i) {
+      var row = el("div", "row" + (it.subtitle ? " tall" : "") + (i === p.sel ? " sel" : ""));
+      if (showCovers && it.kind === "album") { var c = el("canvas"); drawCover(c, it.albumIndex); row.appendChild(c); }
+      var txt = el("div", "txt");
+      txt.appendChild(el("div", "t", (it.kind === "track" && it.id === currentId ? "♪ " : "") + it.title));
+      if (it.subtitle) txt.appendChild(el("div", "s", it.subtitle));
+      row.appendChild(txt);
+      var v = it.value !== undefined ? it.value : (isDrill(it) ? ">" : "");
+      row.appendChild(el("div", "v" + (it.kind === "track" ? " small" : ""), v));
+      var hold, held = false;
+      row.addEventListener("click", function () { if (held) { held = false; return; } p.sel = i; activate(p, it, i); });
+      row.addEventListener("pointerdown", function () { held = false; hold = setTimeout(function () { held = true; p.sel = i; options(p, it, i); }, 600); });
+      row.addEventListener("pointerup", function () { clearTimeout(hold); });
+      row.addEventListener("pointerleave", function () { clearTimeout(hold); });
+      list.appendChild(row);
+    });
+    $content.appendChild(list);
+    if (!p.items.length) {
+      var msg = { playlist: "Deze playlist is leeg.\n\nHoud OK ingedrukt op een nummer of album en kies 'Voeg toe aan playlist'.",
+                  search: "Niets gevonden", queue: "De wachtrij is leeg", smart: "Nog niets afgespeeld", folder: "Geen muziek in deze map" }[p.mode];
+      $content.appendChild(el("div", "empty", msg || "Geen muziek gevonden"));
+    }
+    if (p.type === "main") $content.appendChild(el("div", "footer", LIB.length + " nummers"));
+    // selectie in beeld houden + schuifbalk
+    var sel = list.children[p.sel];
+    if (sel) {
+      if (sel.offsetTop < list.scrollTop) list.scrollTop = sel.offsetTop;
+      else if (sel.offsetTop + sel.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = sel.offsetTop + sel.offsetHeight - list.clientHeight;
+    }
+    if (list.scrollHeight > list.clientHeight + 1) {
+      var sb = el("div", "scrollbar"); var h = list.clientHeight;
+      var bh = Math.max(20, h * h / list.scrollHeight);
+      sb.style.height = bh + "px";
+      sb.style.top = (list.offsetTop + (h - bh) * list.scrollTop / (list.scrollHeight - h)) + "px";
+      $content.appendChild(sb);
+    }
+  }
+
+  var npRefs = null;
+  function renderNow(p) {
+    var t = cur();
+    var np = el("div", "np");
+    var topRow = el("div", "top"); var a = el("span", "a"); var b = el("span", "b"); topRow.appendChild(a); topRow.appendChild(b);
+    var cover = el("div", S.cassette ? "cassette" : "cover"); var cv = el("canvas"); cover.appendChild(cv);
+    cover.addEventListener("click", function () { toggle(); refreshDynamic(); });
+    var title = el("div", "title"), artist = el("div", "artist"), album = el("div", "album");
+    var bar = el("div", "bar"); for (var i = 0; i < 24; i++) bar.appendChild(el("i"));
+    bar.addEventListener("click", function (e) { var r = bar.getBoundingClientRect(), c = cur(); if (c) { Q.position = c.dur * (e.clientX - r.left) / r.width; refreshDynamic(); } });
+    var times = el("div", "times"); var t1 = el("span"), t2 = el("span"); times.appendChild(t1); times.appendChild(t2);
+    var btns = el("div", "btns");
+    var bPrev = el("button", "", "|◀◀"), bPlay = el("button", "big"), bNext = el("button", "", "▶▶|");
+    bPrev.onclick = function () { prev(); refreshDynamic(); }; bPlay.onclick = function () { toggle(); refreshDynamic(); }; bNext.onclick = function () { next(false); refreshDynamic(); };
+    btns.appendChild(bPrev); btns.appendChild(bPlay); btns.appendChild(bNext);
+    var hint = el("div", "hint", "OK pauze · ◀▶ vorige/volgende · ▲▼ spoelen\n* shuffle · # herhalen · OK lang = opties");
+    hint.hidden = !S.hints;
+    [topRow, cover, title, artist, album, bar, times, btns, hint].forEach(function (x) { np.appendChild(x); });
+    $content.appendChild(np);
+    if (S.cassette) { title.hidden = true; artist.hidden = true; }
+    npRefs = { a: a, b: b, cv: cv, title: title, artist: artist, album: album, bar: bar, t1: t1, t2: t2, bPlay: bPlay, shown: -1 };
+    refreshDynamic();
+  }
+
+  function renderInput(p) {
+    var box = el("div", "input");
+    box.appendChild(el("div", "", p.purpose === "search" ? "Zoek op titel, artiest of album:" : "Naam van de playlist:"));
+    var inp = el("input"); inp.id = "rt-input"; inp.value = p.oldName || ""; inp.setAttribute("aria-label", "Tekst");
+    inp.addEventListener("keydown", function (e) {
+      e.stopPropagation();
+      if (e.key === "Enter") acceptInput(p, inp.value);
+      else if (e.key === "Escape" || (e.key === "Backspace" && !inp.value)) { e.preventDefault(); pop(); document.getElementById("screen").focus(); }
+    });
+    box.appendChild(inp);
+    box.appendChild(el("div", "h", "Enter = bevestigen · Esc = annuleren"));
+    $content.appendChild(box);
+    setTimeout(function () { inp.focus(); }, 0);
+    p.input = inp;
+  }
+
+  function refreshHeader() {
+    document.getElementById("st").textContent = Q.playing ? "▶" : (Q.items.length ? "II" : "");
+  }
+
+  function refreshDynamic() {
+    refreshHeader();
+    var p = top();
+    if (p.type === "now" && npRefs) {
+      var t = cur();
+      if (!t) { pop(); return; }
+      npRefs.a.textContent = (Q.pos + 1) + " van " + Q.items.length;
+      npRefs.b.textContent = (Q.shuffle ? "⇄ " : "") + ["", "↻", "↻1"][Q.repeat] + (Q.sleep ? "  z" : "");
+      if (!S.cassette && npRefs.shown !== t.id) { drawCover(npRefs.cv, t.albumIndex); npRefs.shown = t.id; }
+      npRefs.title.textContent = t.title; npRefs.artist.textContent = t.artist;
+      npRefs.album.textContent = S.cassette ? t.album + " \u00B7 " + t.year : t.album;
+      var f = Math.min(1, Q.position / t.dur);
+      Array.prototype.forEach.call(npRefs.bar.children, function (b, i) { b.className = (i + 0.5) / 24 <= f ? "on" : ""; });
+      npRefs.t1.textContent = fmt(Q.position); npRefs.t2.textContent = "-" + fmt(t.dur - Q.position);
+      npRefs.bPlay.textContent = Q.playing ? "II" : "▶";
+    } else if ((p.type === "browse" || p.type === "main") && lastShownId !== (cur() ? cur().id : -1)) {
+      // ♪-markering en "Nu speelt" in het menu alleen bijwerken als het nummer wisselt
+      if (p.type === "main" || p.mode === "queue") build(p);
+      render();
+    }
+  }
+
+  var toastTimer;
+  function toast(text) {
+    var t = document.getElementById("toast"); t.textContent = text; t.classList.add("on");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("on"); }, 2200);
+  }
+
+  function clock() { var d = new Date(); document.getElementById("ck").textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  clock(); setInterval(clock, 15000);
+
+  // ------------------------------------------------------------------ cassette-animatie
+  // Tekent een cassette. Zelfde code in de mockup (HTML canvas) en de app (QML Canvas).
+  // o: { bg, fg, dim, title, artist, progress (0..1), angleL, angleR, scroll (s),
+  //      cover (afbeelding of url, of null) }
+  // Tekencoördinaten: 380 x 236, geschaald naar W x H.
+  function cassetteReelRadius(progress, left) {
+      var minR = 17, maxR = 44;
+      var f = Math.max(0, Math.min(1, progress));
+      return minR + (maxR - minR) * Math.sqrt(left ? 1 - f : f);
+  }
+  function cassetteDraw(ctx, W, H, o) {
+      function rr(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+      }
+      function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2, false); }
+      function scrollText(text, x, y, w, size, font) {
+          ctx.font = font;
+          var tw = ctx.measureText(text).width;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x, y - size, w, size * 1.4);
+          ctx.clip();
+          if (tw <= w) {
+              ctx.fillText(text, x, y);
+          } else {
+              var gap = 40, off = (o.scroll * 30) % (tw + gap);
+              ctx.fillText(text, x - off, y);
+              ctx.fillText(text, x - off + tw + gap, y);
+          }
+          ctx.restore();
+      }
+      function hub(cx, cy, angle) {
+          ctx.fillStyle = o.fg; circle(cx, cy, 14); ctx.fill();
+          ctx.fillStyle = o.bg; circle(cx, cy, 9); ctx.fill();
+          ctx.fillStyle = o.fg;
+          for (var i = 0; i < 6; i++) {
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(angle + i * Math.PI / 3);
+              ctx.fillRect(-1.6, -9, 3.2, 4);
+              ctx.restore();
+          }
+      }
+  
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.scale(W / 380, H / 236);
+      ctx.lineJoin = "round";
+      ctx.textAlign = "left";
+  
+      // behuizing
+      rr(2, 2, 376, 232, 14);
+      ctx.fillStyle = o.bg; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = o.fg; ctx.stroke();
+      rr(9, 9, 362, 218, 10);
+      ctx.lineWidth = 1; ctx.strokeStyle = o.dim; ctx.stroke();
+  
+      // schroefjes
+      var screws = [[16, 16], [364, 16], [16, 220], [364, 220], [190, 222]];
+      for (var s = 0; s < screws.length; s++) {
+          circle(screws[s][0], screws[s][1], 4.5);
+          ctx.fillStyle = o.bg; ctx.fill();
+          ctx.lineWidth = 1.5; ctx.strokeStyle = o.dim; ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(screws[s][0] - 3, screws[s][1]); ctx.lineTo(screws[s][0] + 3, screws[s][1]);
+          ctx.stroke();
+      }
+  
+      // etiket
+      rr(26, 18, 328, 150, 8);
+      ctx.fillStyle = o.fg; ctx.fill();
+  
+      // albumhoes als vierkante sticker links op het etiket
+      var sx = 34, sy = 26, ss = 120;
+      ctx.fillStyle = o.bg;
+      ctx.fillRect(sx - 3, sy - 3, ss + 6, ss + 6);
+      if (o.cover) {
+          ctx.drawImage(o.cover, sx, sy, ss, ss);
+      } else {
+          ctx.fillStyle = o.dim;
+          ctx.textAlign = "center";
+          ctx.font = "bold 64px monospace";
+          ctx.fillText("♪", sx + ss / 2, sy + ss / 2 + 22);
+          ctx.textAlign = "left";
+      }
+      ctx.fillStyle = o.bg;
+      ctx.font = "bold 12px monospace";
+      ctx.fillText("A  ·  C-90", sx, 162);
+  
+      // titel en artiest
+      ctx.fillStyle = o.bg;
+      scrollText(o.title || "", 168, 46, 176, 20, "bold 20px monospace");
+      scrollText(o.artist || "", 168, 68, 176, 15, "15px monospace");
+      ctx.fillRect(166, 80, 188, 2);
+  
+      // venster met bandpakketten en spoelen
+      var wx = 166, wy = 94, ww = 180, wh = 60;
+      var cl = 204, cr = 308, cy = wy + wh / 2;
+      var lr = cassetteReelRadius(o.progress, true), rr2 = cassetteReelRadius(o.progress, false);
+      ctx.save();
+      rr(wx, wy, ww, wh, wh / 2);
+      ctx.fillStyle = o.bg; ctx.fill();
+      ctx.clip();
+      ctx.fillStyle = o.dim;
+      circle(cl, cy, lr); ctx.fill();
+      circle(cr, cy, rr2); ctx.fill();
+      ctx.fillRect(cl, wy + wh - 5, cr - cl, 2);   // band tussen de spoelen
+      hub(cl, cy, o.angleL);
+      hub(cr, cy, o.angleR);
+      ctx.restore();
+      rr(wx, wy, ww, wh, wh / 2);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = o.bg; ctx.stroke();
+  
+      // onderkant met koppen en geleidegaatjes
+      ctx.beginPath();
+      ctx.moveTo(92, 233); ctx.lineTo(110, 186); ctx.lineTo(270, 186); ctx.lineTo(288, 233);
+      ctx.fillStyle = o.bg; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = o.fg; ctx.stroke();
+      ctx.fillStyle = o.fg;
+      circle(134, 210, 5); ctx.fill();
+      circle(246, 210, 5); ctx.fill();
+      ctx.fillRect(168, 205, 10, 10);
+      ctx.fillRect(202, 205, 10, 10);
+      ctx.restore();
+  }
+  var tape = { angleL: 0, angleR: 0, scroll: 0, last: 0, id: -1 };
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function tapeFrame(ts) {
+    var dt = tape.last ? Math.min(0.1, (ts - tape.last) / 1000) : 0;
+    tape.last = ts;
+    var p = top(), t = cur();
+    if (p && p.type === "now" && S.cassette && npRefs && t && npRefs.cv.isConnected) {
+      if (tape.id !== t.id) { tape.id = t.id; tape.scroll = 0; }
+      var prog = Q.position / t.dur;
+      if (Q.playing && !reduceMotion) {
+        // band loopt met vaste snelheid: kleine spoel draait sneller
+        var k = 30 * Math.PI;
+        tape.angleL += dt * k / cassetteReelRadius(prog, true);
+        tape.angleR += dt * k / cassetteReelRadius(prog, false);
+        tape.scroll += dt;
+      }
+      var c = npRefs.cv, dpr = window.devicePixelRatio || 1;
+      var W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      var th = THEMES[S.theme];
+      cassetteDraw(c.getContext("2d"), W, H, { bg: th.bg, fg: th.fg, dim: th.dim, title: t.title, artist: t.artist,
+        progress: prog, angleL: -tape.angleL, angleR: -tape.angleR, scroll: tape.scroll, cover: hiResCover(t.albumIndex) });
+    }
+    requestAnimationFrame(tapeFrame);
+  }
+  requestAnimationFrame(tapeFrame);
+
+  // ------------------------------------------------------------------ toetsen
+  function globalKey(k) {
+    switch (k) {
+      case "5": toggle(); break;
+      case "4": prev(); break;
+      case "6": next(false); break;
+      case "1": if (cur()) Q.position = Math.max(0, Q.position - 10000); break;
+      case "3": if (cur()) Q.position = Math.min(cur().dur - 500, Q.position + 10000); break;
+      case "*": setShuffle(!Q.shuffle); toast(Q.shuffle ? "Shuffle: aan" : "Shuffle: uit"); break;
+      case "#": Q.repeat = (Q.repeat + 1) % 3; toast("Herhalen: " + repeatText()); break;
+      case "0": nowPlaying(); return true;
+      default: return false;
+    }
+    refreshDynamic();
+    return true;
+  }
+
+  function key(k, long) {
+    var p = top();
+    if (p.type === "input") {
+      if (k === "back") pop();
+      else if (k === "ok") acceptInput(p, p.input.value);
+      return;
+    }
+    if (p.type === "now") {
+      if (k === "ok") { if (long) options(p); else { toggle(); refreshDynamic(); } }
+      else if (k === "left") { prev(); refreshDynamic(); }
+      else if (k === "right") { next(false); refreshDynamic(); }
+      else if (k === "up" || k === "2") globalKey("3");
+      else if (k === "down" || k === "8") globalKey("1");
+      else if (k === "back") pop();
+      else if (k === "menu") options(p);
+      else if (k !== "0") globalKey(k);
+      return;
+    }
+    var n = p.items.length, page = 6;
+    if (k === "up" || k === "2") { p.sel = Math.max(0, p.sel - 1); render(); }
+    else if (k === "down" || k === "8") { p.sel = Math.min(n - 1, p.sel + 1); render(); }
+    else if (k === "7") { p.sel = Math.max(0, p.sel - page); render(); }
+    else if (k === "9") { p.sel = Math.min(n - 1, p.sel + page); render(); }
+    else if (k === "ok") { if (long) options(p, p.items[p.sel], p.sel); else activate(p, p.items[p.sel], p.sel); }
+    else if (k === "right") activate(p, p.items[p.sel], p.sel);
+    else if (k === "left" || k === "back") { if (p.type !== "main") pop(); }
+    else if (k === "menu") options(p, p.items[p.sel], p.sel);
+    else globalKey(k);
+  }
+
+  // knoppen op het toestel: OK lang ingedrukt = opties
+  Array.prototype.forEach.call(document.querySelectorAll("[data-key]"), function (b) {
+    var k = b.getAttribute("data-key"), timer = null, fired = false;
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); fired = false;
+      if (k === "ok") timer = setTimeout(function () { fired = true; timer = null; key("ok", true); }, 600);
+    });
+    b.addEventListener("pointerup", function () {
+      if (k === "ok") { if (timer) { clearTimeout(timer); timer = null; key("ok", false); } }
+      else key(k, false);
+    });
+    b.addEventListener("pointerleave", function () { if (timer) { clearTimeout(timer); timer = null; } });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); key(k, false); } });
+  });
+
+  // computertoetsenbord
+  var enterTimer = null;
+  document.addEventListener("keydown", function (e) {
+    if (e.target && e.target.id === "rt-input") return;
+    if (e.target && e.target.tagName === "BUTTON" && (e.key === "Enter" || e.key === " ")) return;
+    var map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Escape: "back", Backspace: "back", m: "menu", M: "menu", F1: "menu", F2: "0" };
+    var k = map[e.key] || (/^[0-9*#]$/.test(e.key) ? e.key : null);
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (!e.repeat && !enterTimer) enterTimer = setTimeout(function () { enterTimer = "fired"; key("ok", true); }, 600);
+      return;
+    }
+    if (k) { e.preventDefault(); key(k, false); }
+  });
+  document.addEventListener("keyup", function (e) {
+    if (e.key !== "Enter" || (e.target && e.target.id === "rt-input")) return;
+    if (enterTimer && enterTimer !== "fired") { clearTimeout(enterTimer); key("ok", false); }
+    enterTimer = null;
+  });
+
+  // ------------------------------------------------------------------ instellingen
+  function applyTheme() {
+    var th = THEMES[S.theme], s = document.getElementById("screen").style;
+    s.setProperty("--bg", th.bg); s.setProperty("--fg", th.fg); s.setProperty("--dim", th.dim);
+    document.getElementById("scan").hidden = !S.scanlines;
+    Array.prototype.forEach.call(document.querySelectorAll("#themes .chip"), function (c) { c.setAttribute("aria-pressed", c.dataset.theme === S.theme ? "true" : "false"); });
+    document.getElementById("tCass").setAttribute("aria-pressed", String(S.cassette));
+    document.getElementById("tCovers").setAttribute("aria-pressed", String(S.retroCovers));
+    document.getElementById("tScan").setAttribute("aria-pressed", String(S.scanlines));
+    document.getElementById("tHints").setAttribute("aria-pressed", String(S.hints));
+  }
+  function setTheme(t) { S.theme = t; applyTheme(); if (top().type === "settings") build(top()); render(); }
+  function setOpt(k, v) { S[k] = v; applyTheme(); if (top().type === "settings") build(top()); render(); }
+  ORDER.forEach(function (t) {
+    var c = el("button", "chip"); c.dataset.theme = t;
+    var sw = el("span", "sw"); sw.style.background = "linear-gradient(135deg," + THEMES[t].bg + " 50%," + THEMES[t].fg + " 50%)";
+    c.appendChild(sw); c.appendChild(document.createTextNode(THEMES[t].name));
+    c.onclick = function () { setTheme(t); };
+    document.getElementById("themes").appendChild(c);
+  });
+  document.getElementById("tCass").onclick = function () { setOpt("cassette", !S.cassette); };
+  document.getElementById("tCovers").onclick = function () { setOpt("retroCovers", !S.retroCovers); };
+  document.getElementById("tScan").onclick = function () { setOpt("scanlines", !S.scanlines); };
+  document.getElementById("tHints").onclick = function () { setOpt("hints", !S.hints); };
+
+  // ------------------------------------------------------------------ start: er speelt al iets, zodat je meteen alles ziet
+  playIds(tracksWhere(function (t) { return t.album === "Nachttrein naar Zandvoort"; }).map(function (t) { return t.id; }), 1, false);
+  Q.position = 74000;
+  applyTheme();
+  push({ type: "main", title: "RetroTunes" });
+})();
+</script>
