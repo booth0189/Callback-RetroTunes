@@ -1,9 +1,12 @@
+# Geen naam van de bouwcomputer in het pakket
+%global _buildhost retrotunes
+
 Name:       harbour-retrotunes
-Summary:    Retro muziekspeler
-Version:    1.4.0
+Summary:    Retro music player for the Commodore Callback 8020
+Version:    1.4.1
 Release:    1
 License:    MIT
-URL:        https://example.invalid/retrotunes
+URL:        https://github.com/booth0189/Callback-RetroTunes
 Source0:    %{name}-%{version}.tar.bz2
 
 Requires:   sailfishsilica-qt5 >= 0.10.9
@@ -18,9 +21,9 @@ BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  desktop-file-utils
 
 %description
-RetroTunes is een retro muziekspeler voor Sailfish OS. Speelt MP3, FLAC,
-M4A/AAC, Ogg Vorbis, Opus en WAV, met bibliotheek, playlists, shuffle en
-herhalen. Volledig met de toetsen te bedienen.
+RetroTunes is a retro music player for Sailfish OS. It plays MP3, FLAC,
+M4A/AAC, Ogg Vorbis, Opus and WAV, with a library, playlists, shuffle and
+repeat. It can be controlled entirely with the keys.
 
 %prep
 %setup -q -n %{name}-%{version}
@@ -64,6 +67,7 @@ fi
 
 %files
 %defattr(-,root,root,-)
+%license LICENSE
 %{_bindir}/%{name}
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop

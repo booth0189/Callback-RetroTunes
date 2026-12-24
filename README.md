@@ -70,17 +70,19 @@ On a Mac it uses Docker or VirtualBox for the build engine.
    sfdk build
    ```
 
-   The package ends up in `RPMS/harbour-retrotunes-1.4.0-1.aarch64.rpm`.
+   The package ends up in `RPMS/harbour-retrotunes-1.4.1-1.aarch64.rpm`.
    (Change the target's version number to one that `sfdk tools list` shows.)
 
 ## Installing on the phone
+
+Download the latest `.rpm` from [Releases](https://github.com/booth0189/Callback-RetroTunes/releases/latest).
 
 1. On the phone, turn on *Settings → Untrusted software*, or enable developer mode.
 2. Copy the `.rpm` file to the phone (USB or memory card) and tap it in the file manager.
    Or use the terminal/SSH:
 
    ```bash
-   devel-su pkcon install-local harbour-retrotunes-1.4.0-1.aarch64.rpm
+   devel-su pkcon install-local harbour-retrotunes-1.4.1-1.aarch64.rpm
    ```
 
 3. Open the app once, so it can set up the outer display.
@@ -144,3 +146,7 @@ To run the tag reader test (on Mac/Linux):
 ```bash
 python3 tests/make_samples.py /tmp/rt-samples && c++ -std=c++11 tests/test_tags.cpp src/tagreader.cpp -o /tmp/rt-test && /tmp/rt-test /tmp/rt-samples
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 booth0189
