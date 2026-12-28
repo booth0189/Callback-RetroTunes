@@ -19,11 +19,16 @@ Item {
     property int freq: clampFreq(Number(freqSetting.value))
     readonly property var tuner: loader.item
     readonly property bool searching: playing && tuner.searching && !scanning
-    readonly property bool stereo: playing && tuner.stereo
+    // radioInfo leest de chip zelf uit; de plugin is de terugval. Zet tuner.stereoMode nooit:
+    // op MediaTek is de standaardstand al stereo en dwingt "ForceStereo" juist mono af.
+    readonly property string stereoText: !playing ? ""
+                                       : radioInfo.stereoKnown ? (radioInfo.stereo ? "Stereo" : "Mono")
+                                       : tuner.stereo ? "Stereo" : ""
 
     // RDS: wat de zender zelf meestuurt
-    readonly property string rdsName: playing && tuner.radioData ? String(tuner.radioData.stationName || "").trim() : ""
-    readonly property string radioText: playing && tuner.radioData ? String(tuner.radioData.radioText || "").trim() : ""
+    readonly property string rdsName: !playing ? "" : radioInfo.name || (tuner.radioData ? String(tuner.radioData.stationName || "").trim() : "")
+    readonly property string radioText: !playing ? "" : radioInfo.text || (tuner.radioData ? String(tuner.radioData.radioText || "").trim() : "")
+    readonly property string genre: playing ? genreName(radioInfo.programType) : ""
 
     // Opgeslagen zenders: [{ nr: 1, freq: 92600, name: "NPO Radio 2" }, ...], op nummer gesorteerd
     readonly property var stations: parse(stationsSetting.value)
@@ -118,6 +123,18 @@ Item {
         interval: 1500
         onTriggered: freqSetting.value = fm.freq
     }
+    // Wat de zender meestuurt: elke seconde kijken
+    Timer {
+        interval: 1000
+        repeat: true
+        running: fm.playing && !fm.searching && !fm.scanning && !tuneTimer.running
+        onTriggered: radioInfo.poll()
+    }
+    // Even wachten, zodat de plugin de chip eerst uitzet
+    Timer { id: closeInfo; interval: 0; onTriggered: if (!fm.playing) radioInfo.close() }
+    onPlayingChanged: if (!playing) closeInfo.restart()
+    onFreqChanged: radioInfo.reset()
+
     Timer { id: scanStart; interval: 500; onTriggered: fm.scan() }
     Timer { id: scanEnd; interval: 50; onTriggered: fm.endScan() }
     Timer { id: scanLimit; interval: 120000; onTriggered: fm.endScan() }
@@ -152,6 +169,20 @@ Item {
     function format(f) {
         var s = (f / 1000).toFixed(1)
         return Lang.english ? s : s.replace(".", ",")
+    }
+    // Soort programma volgens RDS
+    function genreName(type) {
+        var names = [
+            ["", ""], ["Nieuws", "News"], ["Actualiteiten", "Current affairs"], ["Informatie", "Information"],
+            ["Sport", "Sport"], ["Educatie", "Education"], ["Drama", "Drama"], ["Cultuur", "Culture"],
+            ["Wetenschap", "Science"], ["Gevarieerd", "Varied"], ["Pop", "Pop"], ["Rock", "Rock"],
+            ["Easy listening", "Easy listening"], ["Licht klassiek", "Light classical"], ["Klassiek", "Classical"],
+            ["Overige muziek", "Other music"], ["Weer", "Weather"], ["Financieel", "Finance"], ["Kinderen", "Children"],
+            ["Maatschappij", "Social affairs"], ["Religie", "Religion"], ["Inbellen", "Phone-in"], ["Reizen", "Travel"],
+            ["Vrije tijd", "Leisure"], ["Jazz", "Jazz"], ["Country", "Country"], ["Nationale muziek", "National music"],
+            ["Oldies", "Oldies"], ["Folk", "Folk"], ["Documentaire", "Documentary"], ["", ""], ["", ""]
+        ]
+        return type > 0 && type < names.length ? Lang.t(names[type][0], names[type][1]) : ""
     }
     function setFreq(f) {
         f = clampFreq(f)

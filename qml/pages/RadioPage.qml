@@ -116,13 +116,14 @@ RetroPage {
     Column {
         id: content
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: Retro.margin }
-        spacing: Math.round(8 * Retro.unit)
+        spacing: Math.round(6 * Retro.unit)
 
         // Toestand
         Item {
             width: parent.width
             height: Retro.fontSmall * 1.4
             Text {
+                id: stateText
                 anchors.left: parent.left
                 font { family: Retro.fontFamily; pixelSize: Retro.fontSmall }
                 color: Retro.dim
@@ -130,13 +131,15 @@ RetroPage {
                     : !page.fm.on ? Lang.t("Uit", "Off")
                     : page.fm.scanning || page.fm.searching ? Lang.t("Zoeken...", "Searching...")
                     : !page.fm.playing ? Lang.t("Even wachten...", "Please wait...")
-                    : page.fm.stereo ? "Stereo" : "Mono"
+                    : [page.fm.stereoText, page.fm.genre].filter(function(s) { return s !== "" }).join(" · ")
             }
             Text {
-                anchors.right: parent.right
+                anchors { left: stateText.right; leftMargin: Retro.margin; right: parent.right }
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideRight
                 font { family: Retro.fontFamily; pixelSize: Retro.fontSmall; bold: true }
                 color: Retro.fg
-                text: (page.fm.current ? Lang.t("Zender ", "Station ") + page.fm.current.nr : "")
+                text: (page.fm.current ? page.fm.current.nr + "  " + (page.fm.current.name || page.fm.rdsName) : page.fm.rdsName)
                       + (Player.sleepMinutes > 0 ? "  z" : "")
             }
         }
@@ -213,27 +216,39 @@ RetroPage {
             }
         }
 
-        // Naam en tekst van de zender
-        Text {
+        // Wat de zender meestuurt, zoals het nummer dat nu draait. Zonder tekst neemt dit geen
+        // ruimte in; bij een andere zender wacht het inklappen even, anders verspringt alles.
+        Item {
+            id: textBox
+            property int shownLines: 0
+            readonly property int neededLines: radioText.text === "" ? 0 : radioText.lineCount
+            function fit() {
+                if (neededLines >= shownLines) {
+                    shrinkTimer.stop()
+                    shownLines = neededLines
+                } else {
+                    shrinkTimer.restart()
+                }
+            }
+            onNeededLinesChanged: fit()
+            Component.onCompleted: fit()
+            Timer { id: shrinkTimer; interval: 12000; onTriggered: textBox.shownLines = textBox.neededLines }
+            visible: shownLines > 0
             width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            color: Retro.fg
-            font { family: Retro.fontFamily; pixelSize: Retro.font; bold: true }
-            text: page.fm.current && page.fm.current.name ? page.fm.current.name : (page.fm.rdsName || " ")
-        }
-        Text {
-            width: parent.width
-            height: Math.round(Retro.fontSmall * 2.5)
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            color: Retro.dim
-            font { family: Retro.fontFamily; pixelSize: Retro.fontSmall }
-            text: page.fm.playing && radioAudio.routeFailed
-                  ? Lang.t("Geen geluid? Probeer het met een koptelefoon", "No sound? Try it with headphones")
-                  : page.fm.radioText
+            height: Math.round(Retro.fontSmall * 1.25 * shownLines)
+            Text {
+                id: radioText
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                color: Retro.fg
+                font { family: Retro.fontFamily; pixelSize: Retro.fontSmall }
+                text: page.fm.playing && radioAudio.routeFailed
+                      ? Lang.t("Geen geluid? Probeer het met een koptelefoon", "No sound? Try it with headphones")
+                      : page.fm.radioText
+            }
         }
 
         Row {

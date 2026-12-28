@@ -16,6 +16,7 @@
 #include "playlists.h"
 #include "playqueue.h"
 #include "radioaudio.h"
+#include "radioinfo.h"
 
 // Ook bij afsluiten door het systeem (SIGTERM) netjes stoppen: de radio moet uit
 static int termSockets[2];
@@ -43,6 +44,7 @@ int main(int argc, char *argv[])
     Playlists playlists(&library);
     PlayQueue queue(&library);
     RadioAudio radioAudio;
+    RadioInfo radioInfo;
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->engine()->addImageProvider(QStringLiteral("cover"), new CoverProvider);
@@ -51,6 +53,7 @@ int main(int argc, char *argv[])
     view->rootContext()->setContextProperty(QStringLiteral("playlists"), &playlists);
     view->rootContext()->setContextProperty(QStringLiteral("queue"), &queue);
     view->rootContext()->setContextProperty(QStringLiteral("radioAudio"), &radioAudio);
+    view->rootContext()->setContextProperty(QStringLiteral("radioInfo"), &radioInfo);
     view->setSource(SailfishApp::pathToMainQml());
     view->show();
 

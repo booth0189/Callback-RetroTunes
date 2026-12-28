@@ -20,6 +20,7 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
   The app remembers where you were, even after a restart.
 - **FM radio of the 8020:** tune by hand or let it search, and save your stations.
   Keys 1–9 pick a station; hold one to save the current station there. Station names come from the broadcast (RDS), or type your own.
+  When a station sends it, you also see what is playing now and what kind of programme it is. Stereo needs headphones or a stereo speaker, and good reception.
 - **Search** by title, artist or album.
 - **Sleep timer** (15/30/60/90 min).
 - **Outer display of the 8020:** shows the album cover, title and artist while music is playing, then returns to the normal screen.
@@ -86,8 +87,8 @@ On a Mac it uses Docker or VirtualBox for the build engine.
    sfdk build
    ```
 
-   The package ends up in `RPMS/harbour-retrotunes-1.4.4-1.aarch64.rpm`.
-   In the releases this file is called `RetroTunes1.4.4.rpm`.
+   The package ends up in `RPMS/harbour-retrotunes-1.4.5-1.aarch64.rpm`.
+   In the releases this file is called `RetroTunes1.4.5.rpm`.
    (Change the target's version number to one that `sfdk tools list` shows.)
 
 ## Installing on the phone
@@ -99,7 +100,7 @@ Download the latest `.rpm` from [Releases](https://github.com/booth0189/Callback
    Or use the terminal/SSH:
 
    ```bash
-   devel-su pkcon install-local RetroTunes1.4.4.rpm
+   devel-su pkcon install-local RetroTunes1.4.5.rpm
    ```
 
 3. Open the app once, so it can set up the outer display.
@@ -151,6 +152,7 @@ src/playlists.*      .m3u8 playlists in Music/Playlists
 src/playqueue.*      queue, shuffle, repeat, remembers where you were
 src/coverprovider.*  album covers (+ retro dithering)
 src/radioaudio.*     sound of the FM radio
+src/radioinfo.*      station text (RDS) and stereo, read from the radio chip
 qml/components/      theme (Retro), player (Player), list, base page
 qml/i18n/            Dutch and English texts
 qml/pages/           screens: main menu, browsing, Now playing, options, settings

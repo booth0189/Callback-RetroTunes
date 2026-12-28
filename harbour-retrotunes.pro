@@ -17,7 +17,8 @@ SOURCES += \
     src/playlists.cpp \
     src/playqueue.cpp \
     src/coverprovider.cpp \
-    src/radioaudio.cpp
+    src/radioaudio.cpp \
+    src/radioinfo.cpp
 
 HEADERS += \
     src/tagreader.h \
@@ -25,7 +26,8 @@ HEADERS += \
     src/playlists.h \
     src/playqueue.h \
     src/coverprovider.h \
-    src/radioaudio.h
+    src/radioaudio.h \
+    src/radioinfo.h
 
 # Eigen map per versie: het startscherm onthoudt QML op bestandsnaam
 outer.files = outer/*.qml
