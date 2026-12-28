@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Amber.Mpris 1.0
 import "."
+import "../i18n"
 
 // Koppeling met het systeem (vergrendelscherm, koptelefoonknoppen, Bluetooth).
 // Wordt via een Loader geladen: ontbreekt Amber.Mpris, dan werkt de app gewoon zonder.
@@ -9,25 +10,27 @@ MprisPlayer {
     identity: "RetroTunes"
 
     canControl: true
-    canGoNext: queue.count > 0
-    canGoPrevious: queue.count > 0
-    canPause: Player.hasTrack
+    readonly property bool radio: Player.radioMode && Player.fm !== null
+
+    canGoNext: radio ? Player.fm.stations.length > 0 : queue.count > 0
+    canGoPrevious: canGoNext
+    canPause: radio || Player.hasTrack
     canPlay: true
     canSeek: false
 
-    playbackStatus: Player.playingSteady ? Mpris.Playing : (Player.hasTrack ? Mpris.Paused : Mpris.Stopped)
+    playbackStatus: radio ? (Player.fm.on ? Mpris.Playing : Mpris.Paused) : Player.playingSteady ? Mpris.Playing : (Player.hasTrack ? Mpris.Paused : Mpris.Stopped)
 
     metaData {
-        title: Player.currentInfo.title || ""
-        contributingArtist: Player.currentInfo.artist || ""
-        albumTitle: Player.currentInfo.album || ""
-        artUrl: Player.artUrl
+        title: radio ? Player.fm.title : (Player.currentInfo.title || "")
+        contributingArtist: radio ? (Player.fm.radioText || (Player.fm.title.indexOf("FM ") === 0 ? Lang.t("FM-radio", "FM radio") : "FM " + Player.fm.frequencyText)) : (Player.currentInfo.artist || "")
+        albumTitle: radio ? Lang.t("FM-radio", "FM radio") : (Player.currentInfo.album || "")
+        artUrl: radio ? "" : Player.artUrl
     }
 
-    onPlayRequested: Player.play()
-    onPauseRequested: Player.pause()
-    onPlayPauseRequested: Player.toggle()
-    onStopRequested: Player.pause()
-    onNextRequested: Player.next()
-    onPreviousRequested: Player.previous()
+    onPlayRequested: Player.anyPlay()
+    onPauseRequested: Player.anyPause()
+    onPlayPauseRequested: Player.anyToggle()
+    onStopRequested: Player.anyPause()
+    onNextRequested: Player.anyNext()
+    onPreviousRequested: Player.anyPrevious()
 }

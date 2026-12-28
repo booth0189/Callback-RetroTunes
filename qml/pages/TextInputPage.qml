@@ -8,9 +8,10 @@ RetroPage {
     id: page
     focusTarget: field
 
-    property string purpose: "search"   // search | newPlaylist | newPlaylistAdd | rename
+    property string purpose: "search"   // search | newPlaylist | newPlaylistAdd | rename | station
     property string initialText: ""
     property string oldName: ""
+    property int stationNr: 0
     property var paths: []
 
     function accept() {
@@ -32,6 +33,9 @@ RetroPage {
             } else {
                 Player.notify("Playlist '" + t + Lang.t("' gemaakt", "' created"))
             }
+            pageStack.pop()
+        } else if (purpose === "station") {
+            Player.fm.rename(stationNr, t)
             pageStack.pop()
         } else if (purpose === "rename") {
             if (t === oldName) {
@@ -55,7 +59,8 @@ RetroPage {
             wrapMode: Text.Wrap
             color: Retro.fg
             font { family: Retro.fontFamily; pixelSize: Retro.font }
-            text: page.purpose === "search" ? Lang.t("Zoek op titel, artiest of album:", "Search title, artist or album:") : Lang.t("Naam van de playlist:", "Playlist name:")
+            text: page.purpose === "search" ? Lang.t("Zoek op titel, artiest of album:", "Search title, artist or album:") : page.purpose === "station" ? Lang.t("Naam van de zender:", "Station name:")
+                : Lang.t("Naam van de playlist:", "Playlist name:")
         }
 
         Rectangle {

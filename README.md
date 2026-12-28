@@ -18,6 +18,8 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
 - **Smart lists:** Recently added, Most played and Recently played.
 - **Playback:** shuffle, repeat (all / one song), *Play next*, *Add to queue* and a queue view.
   The app remembers where you were, even after a restart.
+- **FM radio of the 8020:** tune by hand or let it search, and save your stations.
+  Keys 1–9 pick a station; hold one to save the current station there. Station names come from the broadcast (RDS), or type your own.
 - **Search** by title, artist or album.
 - **Sleep timer** (15/30/60/90 min).
 - **Outer display of the 8020:** shows the album cover, title and artist while music is playing, then returns to the normal screen.
@@ -47,6 +49,20 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
 | # | repeat: off → all → one | same |
 | 0 or F2 | go to *Now playing* | |
 
+On the *FM radio* screen:
+
+| Key | Does |
+|---|---|
+| OK | radio on / off |
+| ◀ ▶ | 0.1 MHz down / up; hold = search for the next station |
+| ▲ ▼ | previous / next saved station |
+| 1–9 | pick a saved station; hold = save the current station there |
+| \* | save under the first free number |
+| # | search the whole band |
+| Hold OK, Menu or F1 | options (rename, remove, loudspeaker, sleep timer) |
+
+After using the radio, 5 and 4 / 6 in the lists (and the headphone buttons) control the radio until you play music again.
+
 To make a playlist, choose *Playlists → + New playlist*, or hold **OK** on a song, album,
 artist or folder and choose **Add to playlist**.
 
@@ -70,8 +86,8 @@ On a Mac it uses Docker or VirtualBox for the build engine.
    sfdk build
    ```
 
-   The package ends up in `RPMS/harbour-retrotunes-1.4.3-1.aarch64.rpm`.
-   In the releases this file is called `RetroTunes1.4.3.rpm`.
+   The package ends up in `RPMS/harbour-retrotunes-1.4.4-1.aarch64.rpm`.
+   In the releases this file is called `RetroTunes1.4.4.rpm`.
    (Change the target's version number to one that `sfdk tools list` shows.)
 
 ## Installing on the phone
@@ -83,7 +99,7 @@ Download the latest `.rpm` from [Releases](https://github.com/booth0189/Callback
    Or use the terminal/SSH:
 
    ```bash
-   devel-su pkcon install-local RetroTunes1.4.3.rpm
+   devel-su pkcon install-local RetroTunes1.4.4.rpm
    ```
 
 3. Open the app once, so it can set up the outer display.
@@ -134,6 +150,7 @@ src/library.*        finds and indexes music (with cache), artists/albums/genres
 src/playlists.*      .m3u8 playlists in Music/Playlists
 src/playqueue.*      queue, shuffle, repeat, remembers where you were
 src/coverprovider.*  album covers (+ retro dithering)
+src/radioaudio.*     sound of the FM radio
 qml/components/      theme (Retro), player (Player), list, base page
 qml/i18n/            Dutch and English texts
 qml/pages/           screens: main menu, browsing, Now playing, options, settings

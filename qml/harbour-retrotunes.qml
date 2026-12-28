@@ -18,6 +18,18 @@ ApplicationWindow {
         pageStack.push(Qt.resolvedUrl("pages/NowPlayingPage.qml"))
     }
 
+    function openRadio() {
+        var open = pageStack.find(function(p) { return p.isRadio === true })
+        if (open === pageStack.currentPage && open)
+            return
+        if (open)
+            pageStack.pop(open)
+        else
+            pageStack.push(Qt.resolvedUrl("pages/RadioPage.qml"))
+    }
+
+    FmRadio { }
+
     // Teksten die uit C++ komen in dezelfde taal
     Binding {
         target: library
@@ -28,6 +40,7 @@ ApplicationWindow {
     Connections {
         target: Player
         onNowPlayingRequested: app.openNowPlaying()
+        onRadioRequested: app.openRadio()
     }
 
     // Systeemkoppeling (vergrendelscherm, koptelefoonknoppen). Optioneel.

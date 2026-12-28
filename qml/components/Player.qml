@@ -32,6 +32,17 @@ QtObject {
         onTriggered: player.trackEnded()
     }
 
+    // FM-radio (FmRadio.qml). radioMode: de radio is het laatst gebruikt, dus de
+    // algemene knoppen (5, 4/6, koptelefoon, buitenscherm) horen bij de radio.
+    property var fm: null
+    property bool radioMode: false
+    readonly property bool radioOn: fm !== null && fm.on
+    function leaveRadio() {
+        radioMode = false
+        if (radioOn)
+            fm.stop()
+    }
+
     property real pendingSeek: queue.savedPosition
 
     // Hoes als los bestand, voor het vergrendelscherm en het buitenscherm
@@ -59,6 +70,7 @@ QtObject {
     }
 
     signal nowPlayingRequested()
+    signal radioRequested()
 
     property MediaPlayer media: MediaPlayer {
         source: queue.currentUrl
@@ -72,6 +84,8 @@ QtObject {
                 player.errorStreak = 0
         }
         onPlaybackStateChanged: {
+            if (playbackState === MediaPlayer.PlayingState)
+                player.leaveRadio()
             if (playbackState === MediaPlayer.PlayingState && player.pendingSeek > 0) {
                 seek(player.pendingSeek)
                 player.pendingSeek = 0
@@ -116,9 +130,13 @@ QtObject {
         running: player.sleepMinutes > 0
         onTriggered: {
             if (Date.now() >= player.sleepEndsAt) {
+                var radio = player.radioOn
+                if (radio)
+                    player.fm.stop()
                 player.pause()
                 player.sleepMinutes = 0
-                player.notify(Lang.t("Slaaptimer: gepauzeerd", "Sleep timer: paused"))
+                player.notify(radio ? Lang.t("Slaaptimer: radio uit", "Sleep timer: radio off")
+                                    : Lang.t("Slaaptimer: gepauzeerd", "Sleep timer: paused"))
             }
         }
     }
@@ -139,6 +157,7 @@ QtObject {
     function playPaths(paths, index, shuffle) {
         if (!paths || paths.length === 0)
             return
+        leaveRadio()
         pendingSeek = 0
         queue.play(paths, index === undefined ? 0 : index, shuffle === true)
         media.play()
@@ -162,6 +181,7 @@ QtObject {
             shuffleAll()
             return
         }
+        leaveRadio()
         media.play()
     }
 
@@ -266,8 +286,42 @@ QtObject {
         return left + " min"
     }
 
+    // Knoppen die voor muziek én radio gelden
+    function anyToggle() {
+        if (radioMode)
+            fm.toggle()
+        else
+            toggle()
+    }
+    function anyNext() {
+        if (radioMode)
+            fm.stepStation(1)
+        else
+            next()
+    }
+    function anyPrevious() {
+        if (radioMode)
+            fm.stepStation(-1)
+        else
+            previous()
+    }
+    function anyPlay() {
+        if (radioMode)
+            fm.start()
+        else
+            play()
+    }
+    function anyPause() {
+        if (radioMode)
+            fm.stop()
+        else
+            pause()
+    }
+
     function requestNowPlaying() {
-        if (hasTrack)
+        if (radioMode)
+            radioRequested()
+        else if (hasTrack)
             nowPlayingRequested()
         else
             notify(Lang.t("Er speelt nog niets", "Nothing is playing yet"))
@@ -280,21 +334,27 @@ QtObject {
         case Qt.Key_MediaPlay:
         case Qt.Key_MediaPause:
         case Qt.Key_MediaTogglePlayPause:
-            toggle()
+            anyToggle()
             return true
         case Qt.Key_4:
         case Qt.Key_MediaPrevious:
-            previous()
+            anyPrevious()
             return true
         case Qt.Key_6:
         case Qt.Key_MediaNext:
-            next()
+            anyNext()
             return true
         case Qt.Key_1:
-            seekBy(-10000)
+            if (radioMode)
+                fm.seek(-1)
+            else
+                seekBy(-10000)
             return true
         case Qt.Key_3:
-            seekBy(10000)
+            if (radioMode)
+                fm.seek(1)
+            else
+                seekBy(10000)
             return true
         case Qt.Key_Asterisk:
             toggleShuffle()
@@ -307,7 +367,7 @@ QtObject {
             requestNowPlaying()
             return true
         case Qt.Key_MediaStop:
-            pause()
+            anyPause()
             return true
         }
         return false

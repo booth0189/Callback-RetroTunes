@@ -34,7 +34,7 @@ Page {
             anchors { left: parent.left; leftMargin: Retro.margin; verticalCenter: parent.verticalCenter }
             font { family: Retro.fontFamily; pixelSize: Retro.fontSmall; bold: true }
             color: Retro.fg
-            text: Player.isPlaying ? "▶" : (Player.hasTrack ? "II" : "")
+            text: Player.isPlaying || Player.radioOn ? "▶" : (Player.radioMode ? "■" : (Player.hasTrack ? "II" : ""))
             width: Math.round(30 * Retro.unit)
         }
         Text {

@@ -5,11 +5,25 @@
 #include <QQmlEngine>
 #include <QQuickView>
 #include <QScopedPointer>
+#include <QSocketNotifier>
+
+#include <csignal>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include "coverprovider.h"
 #include "library.h"
 #include "playlists.h"
 #include "playqueue.h"
+#include "radioaudio.h"
+
+// Ook bij afsluiten door het systeem (SIGTERM) netjes stoppen: de radio moet uit
+static int termSockets[2];
+static void onTerm(int)
+{
+    const char c = 1;
+    if (::write(termSockets[0], &c, 1) < 0) { }
+}
 
 int main(int argc, char *argv[])
 {
@@ -18,9 +32,17 @@ int main(int argc, char *argv[])
     app->setOrganizationName(QStringLiteral("org.retrotunes"));
     app->setApplicationName(QStringLiteral("harbour-retrotunes"));
 
+    QScopedPointer<QSocketNotifier> termNotifier;
+    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, termSockets) == 0) {
+        termNotifier.reset(new QSocketNotifier(termSockets[1], QSocketNotifier::Read));
+        QObject::connect(termNotifier.data(), &QSocketNotifier::activated, app.data(), &QCoreApplication::quit);
+        std::signal(SIGTERM, onTerm);
+    }
+
     Library library;
     Playlists playlists(&library);
     PlayQueue queue(&library);
+    RadioAudio radioAudio;
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->engine()->addImageProvider(QStringLiteral("cover"), new CoverProvider);
@@ -28,6 +50,7 @@ int main(int argc, char *argv[])
     view->rootContext()->setContextProperty(QStringLiteral("library"), &library);
     view->rootContext()->setContextProperty(QStringLiteral("playlists"), &playlists);
     view->rootContext()->setContextProperty(QStringLiteral("queue"), &queue);
+    view->rootContext()->setContextProperty(QStringLiteral("radioAudio"), &radioAudio);
     view->setSource(SailfishApp::pathToMainQml());
     view->show();
 

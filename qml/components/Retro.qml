@@ -50,7 +50,7 @@ QtObject {
     readonly property string hiddenMenu: String(hiddenMenuSetting.value || "")
     // Alles behalve Instellingen, want dat blijft altijd zichtbaar
     readonly property var menuActions: ["now", "playlists", "artists", "albums", "songs",
-                                        "genres", "folders", "search", "shuffle"]
+                                        "genres", "folders", "radio", "search", "shuffle"]
 
     function menuTitle(action) {
         switch (action) {
@@ -61,6 +61,7 @@ QtObject {
         case "songs": return Lang.t("Nummers", "Songs")
         case "genres": return "Genres"
         case "folders": return Lang.t("Mappen", "Folders")
+        case "radio": return Lang.t("FM-radio", "FM radio")
         case "search": return Lang.t("Zoeken", "Search")
         case "shuffle": return Lang.t("Shuffle alle nummers", "Shuffle all songs")
         case "settings": return Lang.t("Instellingen", "Settings")

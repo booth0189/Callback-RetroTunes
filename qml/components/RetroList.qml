@@ -14,6 +14,7 @@ ListView {
     property string emptyText: ""
     property bool showCovers: false
     property bool allowBack: true
+    property int rowHeight: Retro.rowHeight
 
     signal activated(int index, var item)
     signal optionsRequested(int index, var item)
@@ -118,7 +119,7 @@ ListView {
     delegate: Item {
         id: row
         width: list.width
-        height: subtitleText.text !== "" ? Retro.rowHeightTall : Retro.rowHeight
+        height: subtitleText.text !== "" ? Retro.rowHeightTall : list.rowHeight
 
         property bool selected: ListView.isCurrentItem
         property bool playingThis: modelData.kind === "track" && modelData.path === queue.currentPath && Player.hasTrack

@@ -7,7 +7,8 @@ CONFIG += sailfishapp c++11
 # Versie komt uit rpm/harbour-retrotunes.spec (via %qmake5 VERSION=...)
 isEmpty(VERSION): VERSION = 0.0.0
 DEFINES += APP_VERSION=\\\"$$VERSION\\\"
-QT += qml quick
+QT += qml quick dbus
+PKGCONFIG += libresourceqt5
 
 SOURCES += \
     src/main.cpp \
@@ -15,14 +16,16 @@ SOURCES += \
     src/library.cpp \
     src/playlists.cpp \
     src/playqueue.cpp \
-    src/coverprovider.cpp
+    src/coverprovider.cpp \
+    src/radioaudio.cpp
 
 HEADERS += \
     src/tagreader.h \
     src/library.h \
     src/playlists.h \
     src/playqueue.h \
-    src/coverprovider.h
+    src/coverprovider.h \
+    src/radioaudio.h
 
 # Eigen map per versie: het startscherm onthoudt QML op bestandsnaam
 outer.files = outer/*.qml
