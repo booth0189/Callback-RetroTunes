@@ -15,6 +15,8 @@ ListView {
     property bool showCovers: false
     property bool allowBack: true
     property int rowHeight: Retro.rowHeight
+    // Onderdeel boven de lijst dat je met omhoog bereikt
+    property Item upTarget: null
 
     signal activated(int index, var item)
     signal optionsRequested(int index, var item)
@@ -87,6 +89,10 @@ ListView {
         } else if (k === Qt.Key_Menu || k === Qt.Key_F1 || k === Qt.Key_Context1) {
             optionsCurrent()
             event.accepted = true
+        } else if ((k === Qt.Key_Up || k === Qt.Key_2) && upTarget && currentIndex <= 0) {
+            if (!event.isAutoRepeat)
+                upTarget.forceActiveFocus()
+            event.accepted = true
         } else if (k === Qt.Key_2) {
             decrementCurrentIndex()
             event.accepted = true
@@ -121,7 +127,7 @@ ListView {
         width: list.width
         height: subtitleText.text !== "" ? Retro.rowHeightTall : list.rowHeight
 
-        property bool selected: ListView.isCurrentItem
+        property bool selected: ListView.isCurrentItem && !(list.upTarget && list.upTarget.activeFocus)
         property bool playingThis: modelData.kind === "track" && modelData.path === queue.currentPath && Player.hasTrack
         property color textColor: selected ? Retro.bg : Retro.fg
         property color subColor: selected ? Retro.bg : Retro.dim

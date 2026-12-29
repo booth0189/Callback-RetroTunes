@@ -8,11 +8,10 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
 
 - **Formats:** MP3, FLAC, M4A/AAC, Ogg Vorbis, Opus and WAV (played through the system's GStreamer).
 - **Library** like on an iPod: Artists → Albums → Songs, plus Albums, Songs and Genres.
-- **Albums as a list or a grid** of three covers side by side (*Settings → Albums*, or hold **OK** on an album).
-- **Log** (*Settings → Log*): shows why the music stopped. It stays on the phone and holds no song titles.
   It looks for music in *Music*, *Downloads* and on the **memory card**.
   Add or remove folders yourself in *Settings → Music folders*.
   Removing a folder only takes it out of the app; your files stay where they are.
+- **Albums as a list or a grid** of three covers side by side (press ▲ on the first album, then ◀ ▶, or tap *List* / *Grid*).
 - **Folders:** browse the storage and play a whole folder, or add it to a playlist.
 - **Playlists:** create, rename and delete them, and add, remove or move songs.
   You can add a whole album, artist or folder at once.
@@ -28,6 +27,7 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
   The speaker fetches the song straight from your phone, so nothing goes through the internet.
   Keep the app open; the phone may be closed. Music only, not the FM radio.
 - **Search** by title, artist or album.
+- **Log** (*Settings → Log*): shows why the music stopped. It stays on the phone and holds no song titles.
 - **Sleep timer** (15/30/60/90 min).
 - **Outer display of the 8020:** shows the album cover, title and artist while music is playing, then returns to the normal screen.
   You can turn this off in *Settings → Outer display*.
@@ -93,8 +93,8 @@ On a Mac it uses Docker or VirtualBox for the build engine.
    sfdk build
    ```
 
-   The package ends up in `RPMS/harbour-retrotunes-1.4.8-1.aarch64.rpm`.
-   In the releases this file is called `RetroTunes1.4.8.rpm`.
+   The package ends up in `RPMS/harbour-retrotunes-1.4.9-1.aarch64.rpm`.
+   In the releases this file is called `RetroTunes1.4.9.rpm`.
    (Change the target's version number to one that `sfdk tools list` shows.)
 
 ## Installing on the phone
@@ -106,7 +106,7 @@ Download the latest `.rpm` from [Releases](https://github.com/booth0189/Callback
    Or use the terminal/SSH:
 
    ```bash
-   devel-su pkcon install-local RetroTunes1.4.8.rpm
+   devel-su pkcon install-local RetroTunes1.4.9.rpm
    ```
 
 3. Open the app once, so it can set up the outer display.

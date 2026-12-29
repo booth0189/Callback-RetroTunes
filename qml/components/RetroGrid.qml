@@ -18,6 +18,9 @@ Item {
     // Gekozen album dat terugkomt als de albums opnieuw geladen zijn
     property int savedIndex: 0
 
+    // Onderdeel boven het raster dat je met omhoog bereikt
+    property Item upTarget: null
+
     signal moved(int index)
     signal activated(int index, var item)
     signal optionsRequested(int index, var item)
@@ -62,6 +65,8 @@ Item {
         } else if (k === Qt.Key_Up || k === Qt.Key_2) {
             if (currentIndex >= columns)
                 select(currentIndex - columns)
+            else if (upTarget && !event.isAutoRepeat)
+                upTarget.forceActiveFocus()
         } else if (k === Qt.Key_Down || k === Qt.Key_8) {
             // Naar de laatste rij, ook als die korter is
             if (Math.floor(currentIndex / columns) < Math.floor((items.length - 1) / columns))
@@ -116,7 +121,7 @@ Item {
             id: cell
             width: grid.cellWidth
             height: grid.cellHeight
-            property bool selected: GridView.isCurrentItem
+            property bool selected: GridView.isCurrentItem && !(root.upTarget && root.upTarget.activeFocus)
 
             Rectangle {
                 anchors.fill: parent

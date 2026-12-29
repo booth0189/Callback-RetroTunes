@@ -152,9 +152,18 @@ RetroPage {
 
     // ------------------------------------------------------------ lijst
 
+    // Lijst of raster kiezen, boven de albums
+    ViewSwitch {
+        id: viewSwitch
+        anchors { top: parent.top; left: parent.left; right: parent.right }
+        visible: page.albumMode && list.count > 0
+        onLeave: page.focusTarget.forceActiveFocus()
+    }
+
     RetroGrid {
         id: grid
-        anchors.fill: parent
+        anchors { top: viewSwitch.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        upTarget: viewSwitch
         visible: page.gridMode
         items: page.gridMode ? list.items : []
         // De lijst onthoudt welk album gekozen is
@@ -172,7 +181,13 @@ RetroPage {
 
     RetroList {
         id: list
-        anchors.fill: parent
+        anchors {
+            top: page.albumMode && count > 0 ? viewSwitch.bottom : parent.top
+            left: parent.left; right: parent.right; bottom: parent.bottom
+        }
+        upTarget: page.albumMode && count > 0 ? viewSwitch : null
+        // Zonder albums verdwijnt het balkje; de toetsen horen dan weer bij de lijst
+        onCountChanged: if (count === 0 && page.albumMode && page.status === PageStatus.Active) forceActiveFocus()
         visible: !page.gridMode
         showCovers: page.albumMode && !page.gridMode
         emptyText: {
