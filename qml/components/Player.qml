@@ -85,7 +85,7 @@ QtObject {
             if (status === MediaPlayer.EndOfMedia) {
                 player.beginChange()
                 player.advanceTimer.restart()
-            } else if (status === MediaPlayer.Loaded || status === MediaPlayer.Buffered)
+            } else if (!player.casting && (status === MediaPlayer.Loaded || status === MediaPlayer.Buffered))
                 player.errorStreak = 0
         }
         onPlaybackStateChanged: {
@@ -197,16 +197,18 @@ QtObject {
             player.beginChange()
             player.advanceTimer.restart()
         }
+        onStarted: player.errorStreak = 0
         onLoadFailed: {
             player.errorStreak += 1
+            var why = format !== "" ? Lang.t("dit is ", "this is ") + format + Lang.t(", dat kent de speaker niet", ", which the speaker does not know")
+                    : reached ? Lang.t("de speaker kan dit bestand niet aan", "the speaker cannot handle this file")
+                              : Lang.t("de speaker kan je telefoon niet bereiken", "the speaker cannot reach your phone")
+            player.notify((player.currentInfo.title || "") + ": " + why, 6000)
             if (player.errorStreak < Math.min(3, queue.count)) {
-                player.notify(Lang.t("Speaker kan niet afspelen: ", "Speaker cannot play: ") + (player.currentInfo.title || ""))
                 player.skipTimer.restart()
             } else {
                 player.errorStreak = 0
                 player.changing = false
-                player.notify(Lang.t("De speaker kan de muziek niet ophalen. Zitten ze op dezelfde wifi?",
-                                     "The speaker cannot fetch the music. Are they on the same Wi-Fi?"))
             }
         }
         onPositionChanged: if (player.castHere) player.countPlayed()
@@ -259,9 +261,10 @@ QtObject {
         onTriggered: player.toastVisible = false
     }
 
-    function notify(text) {
+    function notify(text, ms) {
         toastText = text
         toastVisible = true
+        toastTimer.interval = ms || 2200
         toastTimer.restart()
     }
 

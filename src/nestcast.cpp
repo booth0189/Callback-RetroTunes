@@ -403,7 +403,7 @@ void NestCast::handleMedia(const QJsonObject &msg)
         if (answer && answer == m_loadRequest) {
             m_loadRequest = 0;
             setPlaying(false);
-            emit loadFailed();
+            failLoad();
         }
         return;
     }
@@ -451,14 +451,17 @@ void NestCast::handleMedia(const QJsonObject &msg)
         } else {
             setPlaying(false);
             if (reason == "ERROR")
-                emit loadFailed();
+                failLoad();
         }
         return;
     }
     if (st.contains("currentTime"))
         setPosition(st["currentTime"].toDouble() * 1000);
     if (state == "PLAYING" || state == "PAUSED") {
+        const bool begins = state == "PLAYING" && !m_playing;
         setPlaying(state == "PLAYING");
+        if (begins)
+            emit started();
     } else if (state == "BUFFERING") {
         // Positie staat stil tijdens het laden; blijft tellen als "bezig met spelen"
         setPlaying(false, !m_pauseLoaded);
@@ -489,11 +492,12 @@ void NestCast::sendLoad(qreal startMs)
         return;
     }
     const QString base = QStringLiteral("http://%1:%2").arg(m_socket->localAddress().toString()).arg(m_server.port());
-    const QString track = m_server.offer(m_path);
+    const QString track = CastServer::unsupported(m_path).isEmpty() ? m_server.offer(m_path) : QString();
+    m_offered = track;
     if (track.isEmpty()) {
         m_loadRequest = 0;
         setPlaying(false);
-        QTimer::singleShot(0, this, &NestCast::loadFailed);
+        QTimer::singleShot(0, this, &NestCast::failLoad);
         return;
     }
     QJsonObject meta;
@@ -509,7 +513,7 @@ void NestCast::sendLoad(qreal startMs)
     }
     QJsonObject media;
     media["contentId"] = base + track;
-    media["contentType"] = CastServer::mimeType(m_path);
+    media["contentType"] = CastServer::mimeType(track);
     media["streamType"] = QStringLiteral("BUFFERED");
     media["metadata"] = meta;
     QJsonObject msg;
@@ -519,6 +523,14 @@ void NestCast::sendLoad(qreal startMs)
     msg["currentTime"] = startMs / 1000.0;
     msg["sessionId"] = m_session;
     m_loadRequest = request(m_transport, NsMedia, msg);
+}
+
+void NestCast::failLoad()
+{
+    const QString format = CastServer::unsupported(m_path);
+    const bool reached = m_server.fetched(m_offered);
+    qWarning("Cast: load failed, format %s, fetched %d", qPrintable(format), int(reached));
+    emit loadFailed(format, reached);
 }
 
 void NestCast::mediaCommand(const char *type, QJsonObject extra)

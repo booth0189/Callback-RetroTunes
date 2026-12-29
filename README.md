@@ -21,7 +21,8 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
 - **FM radio of the 8020:** tune by hand or let it search, and save your stations.
   Keys 1–9 pick a station; hold one to save the current station there. Station names come from the broadcast (RDS), or type your own.
   When a station sends it, you also see what is playing now and what kind of programme it is. Stereo needs headphones or a stereo speaker, and good reception.
-- **Play on a Google Nest** or other Cast speaker on the same Wi-Fi: *Options → Play on*, or *Settings → Play on*.
+- **Play on a Google Nest** or other Cast speaker on the same Wi-Fi: press **9** on *Now playing* (or tap the name of the device), or use *Settings → Play on*.
+  Apple Lossless works too: a speaker does not know that format, so the app unpacks it to WAV on the fly.
   The speaker fetches the song straight from your phone, so nothing goes through the internet.
   Keep the app open; the phone may be closed. Music only, not the FM radio.
 - **Search** by title, artist or album.
@@ -45,7 +46,7 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
 | Hold OK, Menu or F1 | options (playlist, queue, …) | options |
 | ▶ right | open | next song |
 | ◀ left, Back, C | back | previous song (Back = back) |
-| 7 / 9 | page up / down | |
+| 7 / 9 | page up / down | 9 = choose the device |
 | 5 | play / pause | play / pause |
 | 4 / 6 | previous / next song | previous / next song |
 | 1 / 3 | 10 s back / forward | 10 s back / forward |
@@ -90,8 +91,8 @@ On a Mac it uses Docker or VirtualBox for the build engine.
    sfdk build
    ```
 
-   The package ends up in `RPMS/harbour-retrotunes-1.4.6-1.aarch64.rpm`.
-   In the releases this file is called `RetroTunes1.4.6.rpm`.
+   The package ends up in `RPMS/harbour-retrotunes-1.4.7-1.aarch64.rpm`.
+   In the releases this file is called `RetroTunes1.4.7.rpm`.
    (Change the target's version number to one that `sfdk tools list` shows.)
 
 ## Installing on the phone
@@ -103,7 +104,7 @@ Download the latest `.rpm` from [Releases](https://github.com/booth0189/Callback
    Or use the terminal/SSH:
 
    ```bash
-   devel-su pkcon install-local RetroTunes1.4.6.rpm
+   devel-su pkcon install-local RetroTunes1.4.7.rpm
    ```
 
 3. Open the app once, so it can set up the outer display.
@@ -159,6 +160,7 @@ src/radioinfo.*      station text (RDS) and stereo, read from the radio chip
 src/castfinder.*     finds Cast speakers on the Wi-Fi (mDNS)
 src/nestcast.*       controls the speaker (Google Cast)
 src/castserver.*     small web server the speaker gets the song from
+src/alacwav.*        reads Apple Lossless as if it were WAV
 qml/components/      theme (Retro), player (Player), list, base page
 qml/i18n/            Dutch and English texts
 qml/pages/           screens: main menu, browsing, Now playing, options, settings

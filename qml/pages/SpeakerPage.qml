@@ -9,6 +9,14 @@ RetroPage {
     pageTitle: cast.searching ? Lang.t("Speakers zoeken...", "Finding speakers...") : Lang.t("Speel af op", "Play on")
     focusTarget: list
 
+    // Gekozen en gelukt: vanzelf terug naar het vorige scherm
+    property string chosen: ""
+    Timer {
+        id: doneTimer
+        interval: 400
+        onTriggered: if (page.status === PageStatus.Active) pageStack.pop()
+    }
+
     function build() {
         var a = [{ id: "device", device: "", title: Lang.t("Deze telefoon", "This phone"),
                    value: Player.casting || cast.connecting ? "" : "♪" }]
@@ -43,7 +51,11 @@ RetroPage {
         target: cast
         onDevicesChanged: page.build()
         onSearchingChanged: page.build()
-        onStateChanged: page.build()
+        onStateChanged: {
+            page.build()
+            if (page.chosen !== "" && cast.connected && cast.deviceId === page.chosen)
+                doneTimer.restart()
+        }
     }
 
     RetroList {
@@ -52,8 +64,12 @@ RetroPage {
         onActivated: {
             if (item.id === "again")
                 cast.search()
-            else
+            else {
+                page.chosen = item.device
                 Player.playOn(item.device)
+                if (item.device === "" || cast.connected && cast.deviceId === item.device)
+                    doneTimer.restart()
+            }
         }
     }
 }

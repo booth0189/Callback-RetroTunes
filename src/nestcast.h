@@ -66,7 +66,10 @@ signals:
     void connectFailed();
     void lost(qreal positionMs, bool wasPlaying);
     void finished();                    // nummer helemaal afgespeeld
-    void loadFailed();
+    void started();                     // er komt echt geluid uit
+    // format: formaat dat de speaker niet kent, als dat de reden is.
+    // reached: de speaker heeft het bestand wel bij ons opgehaald.
+    void loadFailed(const QString &format, bool reached);
 
 private:
     enum State { Off, Connecting, Ready };
@@ -85,6 +88,7 @@ private:
     void setPosition(qreal ms);
     void setPath(const QString &path);
     void sendLoad(qreal startMs);
+    void failLoad();
     void beat();
 
     CastFinder m_finder;
@@ -107,6 +111,7 @@ private:
     int m_loadRequest = 0;              // antwoord op LOAD nog niet binnen
     int m_statusRequest = 0;            // vraag na opnieuw verbinden
 
+    QString m_offered;                  // url-pad van het nummer
     QString m_path;
     QVariantMap m_info;
     QString m_cover;

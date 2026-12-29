@@ -8,6 +8,7 @@ import "../i18n"
 //   links/rechts  : vorige / volgende  (ook 4 / 6)
 //   omhoog/omlaag : 10 s vooruit / terug (ook 3 / 1)
 //   Op een Nest: omhoog/omlaag = volume van de speaker, 1 / 3 blijven spoelen
+//   9 = apparaat kiezen (deze telefoon of een speaker)
 //   * shuffle, # herhalen, Menu = opties, Terug = terug
 RetroPage {
     id: page
@@ -34,6 +35,10 @@ RetroPage {
         hints.y - 2 * Retro.margin - 5 * content.spacing
         - statusRow.height - albumText.height - progress.height - times.height - buttons.height
         - (Retro.cassette ? 0 : titleText.height + artistText.height + 2 * content.spacing))
+
+    function chooseDevice() {
+        pageStack.push(Qt.resolvedUrl("SpeakerPage.qml"))
+    }
 
     function castVolume(step) {
         cast.changeVolume(step)
@@ -78,6 +83,9 @@ RetroPage {
                     pageStack.pop()
             } else if (k === Qt.Key_Menu || k === Qt.Key_F1 || k === Qt.Key_Context1) {
                 page.openOptions()
+            } else if (k === Qt.Key_9) {
+                if (!event.isAutoRepeat)
+                    page.chooseDevice()
             } else if (k === Qt.Key_0 || k === Qt.Key_F2) {
                 // al op dit scherm
             } else if (!Player.handleKey(event)) {
@@ -106,14 +114,30 @@ RetroPage {
         Item {
             id: statusRow
             width: parent.width
-            height: Retro.fontSmall * 1.4
-            Text {
-                anchors { left: queueText.right; right: modeText.left; leftMargin: Retro.margin; rightMargin: Retro.margin }
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                font { family: Retro.fontFamily; pixelSize: Retro.fontSmall; bold: true }
-                color: Retro.fg
-                text: Player.casting ? "♪ " + cast.deviceName : ""
+            height: Math.round(Retro.fontSmall * 1.6)
+            // Waar het nummer speelt; toets 9 of erop tikken = ander apparaat
+            Rectangle {
+                id: device
+                readonly property real room: Math.min(statusRow.width / 2 - queueText.width, statusRow.width / 2 - modeText.width) * 2 - 2 * Retro.margin
+                anchors.centerIn: parent
+                width: Math.min(room, deviceText.implicitWidth + 2 * Retro.margin)
+                height: parent.height
+                color: deviceTap.pressed || Player.casting ? Retro.fg : "transparent"
+                border { color: Retro.fg; width: 1 }
+                Text {
+                    id: deviceText
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, device.width - Retro.margin)
+                    elide: Text.ElideRight
+                    font { family: Retro.fontFamily; pixelSize: Retro.fontSmall; bold: true }
+                    color: deviceTap.pressed || Player.casting ? Retro.bg : Retro.fg
+                    text: "9 " + (cast.connecting ? Lang.t("Verbinden...", "Connecting...") : Player.outputName())
+                }
+                MouseArea {
+                    id: deviceTap
+                    anchors { fill: parent; margins: -Retro.margin }
+                    onClicked: page.chooseDevice()
+                }
             }
             Text {
                 id: queueText
@@ -364,7 +388,7 @@ RetroPage {
         Repeater {
             model: [Player.casting ? Lang.t("OK pauze · ◀▶ vorige/volgende · ▲▼ volume", "OK pause · ◀▶ previous/next · ▲▼ volume")
                                    : Lang.t("OK pauze · ◀▶ vorige/volgende · ▲▼ spoelen", "OK pause · ◀▶ previous/next · ▲▼ seek"),
-                    Lang.t("* shuffle · # herhalen · OK lang = opties", "* shuffle · # repeat · hold OK = options")]
+                    Lang.t("9 apparaat · * shuffle · # herhalen · OK lang = opties", "9 device · * shuffle · # repeat · hold OK = options")]
             Text {
                 width: hints.width
                 height: Math.round(19 * Retro.unit)

@@ -3,6 +3,7 @@
 
 #include <QHash>
 #include <QList>
+#include <QSet>
 #include <QTcpServer>
 
 class QTcpSocket;
@@ -22,6 +23,10 @@ public:
     // Geeft het pad van de url, zoals "/ab12.../track.m4a"
     QString offer(const QString &file);
     static QString mimeType(const QString &file);
+    // Naam van het formaat als een Cast-speaker dat niet kan afspelen, anders leeg
+    static QString unsupported(const QString &file);
+    // Is dit bestand sinds offer() ook echt opgehaald?
+    bool fetched(const QString &path) const { return m_fetched.contains(path); }
 
 private:
     struct Transfer;
@@ -32,6 +37,7 @@ private:
     QTcpServer m_server;
     QHash<QString, QString> m_files;    // url-pad -> bestand
     QList<QString> m_order;
+    QSet<QString> m_fetched;
     QHash<QTcpSocket *, Transfer *> m_transfers;
 };
 

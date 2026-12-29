@@ -1,11 +1,20 @@
 #include "castserver.h"
+#include "alacwav.h"
 
 #include <QFile>
 #include <QFileInfo>
+#include <QScopedPointer>
 #include <QTcpSocket>
 #include <QTimer>
+#include <QtEndian>
 
 namespace {
+// Apple Lossless gaat er als WAV uit, de rest zoals het is
+bool isAlac(const QString &file)
+{
+    return QFileInfo(file).suffix().toLower().startsWith(QLatin1String("m")) && AlacWav(file).open(QIODevice::ReadOnly);
+}
+
 const int MaxFiles = 6;             // nummer + hoes van de laatste drie
 const int MaxRequest = 16 * 1024;
 const int MaxConnections = 12;
@@ -16,7 +25,7 @@ const qint64 MaxQueued = 256 * 1024;
 struct CastServer::Transfer
 {
     QByteArray request;
-    QFile file;
+    QScopedPointer<QIODevice> file;
     qint64 left = 0;
     bool answered = false;
 };
@@ -40,6 +49,7 @@ void CastServer::stop()
     for (QTcpSocket *s : open)
         s->abort();
     m_files.clear();
+    m_fetched.clear();
     m_order.clear();
 }
 
@@ -53,11 +63,14 @@ QString CastServer::offer(const QString &file)
     if (raw.size() != 16)
         return QString();
     const QByteArray token = raw.toHex();
-    const QString path = QStringLiteral("/%1/track.%2").arg(QString::fromLatin1(token), QFileInfo(file).suffix().toLower());
+    const QString path = QStringLiteral("/%1/track.%2").arg(QString::fromLatin1(token), isAlac(file) ? QStringLiteral("wav") : QFileInfo(file).suffix().toLower());
     m_files.insert(path, file);
     m_order.append(path);
-    while (m_order.size() > MaxFiles)
-        m_files.remove(m_order.takeFirst());
+    while (m_order.size() > MaxFiles) {
+        const QString old = m_order.takeFirst();
+        m_files.remove(old);
+        m_fetched.remove(old);
+    }
     return path;
 }
 
@@ -79,6 +92,50 @@ QString CastServer::mimeType(const QString &file)
     if (ext == "jpg" || ext == "jpeg")
         return QStringLiteral("image/jpeg");
     return QStringLiteral("application/octet-stream");
+}
+
+QString CastServer::unsupported(const QString &file)
+{
+    const QString ext = QFileInfo(file).suffix().toLower();
+    if (ext == "wma" || ext == "ape" || ext == "wv" || ext == "aif" || ext == "aiff" || ext == "mka")
+        return ext.toUpper();
+    if (ext != "m4a" && ext != "m4b" && ext != "mp4")
+        return QString();
+
+    // In een m4a kan van alles zitten: het formaat staat in moov/.../stsd
+    QFile f(file);
+    if (!f.open(QIODevice::ReadOnly))
+        return QString();
+    qint64 pos = 0;
+    while (f.seek(pos)) {
+        const QByteArray head = f.read(16);
+        if (head.size() < 8)
+            break;
+        const uchar *p = reinterpret_cast<const uchar *>(head.constData());
+        qint64 size = qFromBigEndian<quint32>(p);
+        if (size == 1 && head.size() == 16)
+            size = qint64(qFromBigEndian<quint64>(p + 8));
+        if (size < 8)
+            break;
+        if (head.mid(4, 4) == "moov") {
+            f.seek(pos);
+            const QByteArray moov = f.read(qMin<qint64>(size, 16 * 1024 * 1024));
+            for (int at = moov.indexOf("stsd"); at >= 0; at = moov.indexOf("stsd", at + 4)) {
+                const QByteArray codec = moov.mid(at + 16, 4);
+                if (codec == "alac" && !isAlac(file))
+                    return QStringLiteral("Apple Lossless");
+                if (codec == "drms")
+                    return QStringLiteral("DRM");
+                if (codec == "ac-3" || codec == "ec-3")
+                    return QStringLiteral("Dolby");
+                if (codec == "mp4a" || codec == "alac")
+                    break;
+            }
+            break;
+        }
+        pos += size;
+    }
+    return QString();
 }
 
 void CastServer::accept()
@@ -135,18 +192,23 @@ void CastServer::readRequest(QTcpSocket *s)
     QByteArray status = "200 OK";
     QByteArray headers = "Access-Control-Allow-Origin: *\r\nConnection: close\r\n";
     const QString name = m_files.value(path);
-    t->file.setFileName(name);
+    if (!name.isEmpty()) {
+        if (path.endsWith(QLatin1String(".wav")) && !name.endsWith(QLatin1String(".wav"), Qt::CaseInsensitive))
+            t->file.reset(new AlacWav(name));
+        else
+            t->file.reset(new QFile(name));
+    }
     if (method == "OPTIONS") {
         status = "204 No Content";
         headers += "Access-Control-Allow-Headers: Range\r\nAccess-Control-Allow-Methods: GET, HEAD\r\n";
     } else if (method != "GET" && method != "HEAD") {
         status = "405 Method Not Allowed";
         headers += "Content-Length: 0\r\n";
-    } else if (name.isEmpty() || !t->file.open(QIODevice::ReadOnly)) {
+    } else if (!t->file || !t->file->open(QIODevice::ReadOnly)) {
         status = "404 Not Found";
         headers += "Content-Length: 0\r\n";
     } else {
-        const qint64 size = t->file.size();
+        const qint64 size = t->file->size();
         qint64 from = 0;
         qint64 to = size - 1;
         bool bad = false;
@@ -176,10 +238,11 @@ void CastServer::readRequest(QTcpSocket *s)
             status = "416 Range Not Satisfiable";
             headers += "Content-Range: bytes */" + QByteArray::number(size) + "\r\nContent-Length: 0\r\n";
         } else {
-            headers += "Accept-Ranges: bytes\r\nContent-Type: " + mimeType(name).toLatin1()
+            headers += "Accept-Ranges: bytes\r\nContent-Type: " + mimeType(path).toLatin1()
                     + "\r\nContent-Length: " + QByteArray::number(to - from + 1) + "\r\n";
             if (method == "GET") {
-                t->file.seek(from);
+                m_fetched.insert(path);
+                t->file->seek(from);
                 t->left = to - from + 1;
             }
         }
@@ -194,7 +257,7 @@ void CastServer::pump(QTcpSocket *s)
     if (!t || !t->answered)
         return;
     while (t->left > 0 && s->bytesToWrite() < MaxQueued) {
-        const QByteArray data = t->file.read(qMin(Chunk, t->left));
+        const QByteArray data = t->file->read(qMin(Chunk, t->left));
         if (data.isEmpty()) {       // geheugenkaart eruit of bestand korter geworden
             s->abort();
             return;
