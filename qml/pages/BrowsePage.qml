@@ -7,7 +7,10 @@ import "../i18n"
 // playlists, mappen, zoekresultaten en de wachtrij.
 RetroPage {
     id: page
-    focusTarget: list
+    focusTarget: gridMode ? grid : list
+
+    readonly property bool albumMode: mode === "albums" || mode === "artistAlbums"
+    readonly property bool gridMode: albumMode && Retro.albumGrid && list.count > 0
 
     property string mode: "songs"
     property string artist: ""
@@ -149,10 +152,29 @@ RetroPage {
 
     // ------------------------------------------------------------ lijst
 
+    RetroGrid {
+        id: grid
+        anchors.fill: parent
+        visible: page.gridMode
+        items: page.gridMode ? list.items : []
+        // De lijst onthoudt welk album gekozen is
+        savedIndex: list.currentIndex
+        onMoved: list.currentIndex = index
+        onActivated: {
+            list.currentIndex = index
+            list.activated(index, item)
+        }
+        onOptionsRequested: {
+            list.currentIndex = index
+            list.optionsRequested(index, item)
+        }
+    }
+
     RetroList {
         id: list
         anchors.fill: parent
-        showCovers: page.mode === "albums" || page.mode === "artistAlbums"
+        visible: !page.gridMode
+        showCovers: page.albumMode && !page.gridMode
         emptyText: {
             if (library.scanning && page.mode !== "playlists") return Lang.t("Bibliotheek wordt gescand...", "Scanning library...")
             switch (page.mode) {

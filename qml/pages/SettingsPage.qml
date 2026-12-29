@@ -24,6 +24,7 @@ RetroPage {
               subtitle: folderSummary(), value: ">" },
             { id: "theme", title: Lang.t("Kleuren", "Colours"), subtitle: Retro.themeName, value: ">" },
             { id: "style", title: Lang.t("Nu speelt", "Now playing"), value: Retro.cassette ? "cassette" : Lang.t("hoes", "cover") },
+            { id: "albums", title: "Albums", value: Retro.albumGrid ? Lang.t("raster", "grid") : Lang.t("lijst", "list") },
             { id: "outer", title: Lang.t("Buitenscherm", "Outer display"),
               subtitle: Lang.t("Hoes en nummer tijdens afspelen", "Cover and song while playing"),
               value: Retro.outer ? Lang.t("aan", "on") : Lang.t("uit", "off") },
@@ -34,6 +35,7 @@ RetroPage {
             { id: "sleep", title: Lang.t("Slaaptimer", "Sleep timer"), value: Player.sleepText() },
             { id: "rescan", title: Lang.t("Bibliotheek opnieuw scannen", "Rescan library"),
               subtitle: library.scanning ? Lang.t("Bezig... ", "Busy... ") + library.scanProgress : library.trackCount + Lang.t(" nummers", " songs") },
+            { id: "log", title: Lang.t("Logboek", "Log"), subtitle: Lang.t("Waarom stopte de muziek?", "Why did the music stop?"), value: ">" },
             { id: "about", title: Lang.t("Over RetroTunes", "About RetroTunes"), subtitle: Lang.t("Versie ", "Version ") + appVersion + Lang.t(" · voor Commodore Callback 8020", " · for Commodore Callback 8020") }
         ]
         list.currentIndex = Math.min(Math.max(0, keep), list.items.length - 1)
@@ -84,11 +86,15 @@ RetroPage {
             case "speaker":
                 pageStack.push(Qt.resolvedUrl("SpeakerPage.qml"))
                 return
+            case "log":
+                pageStack.push(Qt.resolvedUrl("LogPage.qml"))
+                return
             case "menu":
                 pageStack.push(Qt.resolvedUrl("MenuItemsPage.qml"))
                 return
             case "theme": Retro.nextTheme(); break
             case "style": Retro.cassetteSetting.value = !Retro.cassette; break
+            case "albums": Retro.albumGridSetting.value = !Retro.albumGrid; break
             case "outer": Retro.outerSetting.value = !Retro.outer; break
             case "covers": Retro.retroCoversSetting.value = !Retro.retroCovers; break
             case "scanlines": Retro.scanlinesSetting.value = !Retro.scanlines; break

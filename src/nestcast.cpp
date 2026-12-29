@@ -1,5 +1,7 @@
 #include "nestcast.h"
 
+#include "eventlog.h"
+
 #include <QFileInfo>
 #include <QHostAddress>
 #include <QJsonArray>
@@ -213,10 +215,14 @@ void NestCast::socketGone()
     if (m_state == Off || m_retry.isActive())
         return;
     m_transport.clear();
+    if (m_state == Ready && !m_cut) {
+        m_cut = true;
+        EventLog::note("socket", m_socket ? m_socket->errorString() : QString());
+    }
     if (m_state == Ready && !m_giveUp.isActive())
-        m_giveUp.start(45000);
-    // Korte wifi-storing: de speaker speelt door uit zijn buffer, dus opnieuw proberen
-    if (++m_retries > 15)
+        m_giveUp.start(180000);
+    // Wifi-storing: de speaker speelt door uit zijn buffer, dus opnieuw proberen
+    if (++m_retries > (m_state == Ready ? 90 : 15))
         QTimer::singleShot(0, this, [this]() { if (m_state != Off) drop(true); });
     else
         m_retry.start();
@@ -234,6 +240,8 @@ void NestCast::leave()
         m_socket->flush();
         m_socket->waitForBytesWritten(300);
     }
+    if (m_state == Ready)
+        EventLog::note("leave");
     drop(false);
 }
 
@@ -259,12 +267,15 @@ void NestCast::drop(bool report)
     m_loadRequest = 0;
     m_statusRequest = 0;
     m_pauseLoaded = false;
+    m_cut = false;
     setPlaying(false);
     setPath(QString());
     if (was == Off)
         return;
     emit stateChanged();
     if (report) {
+        if (was == Connecting)
+            EventLog::note("connectfail");
         if (was == Connecting)
             emit connectFailed();
         else
@@ -341,8 +352,10 @@ void NestCast::handle(const QString &from, const QString &ns, const QJsonObject 
             send(from, NsHeartbeat, pong);
         }
     } else if (ns == NsConnection) {
-        if (type == "CLOSE" && !m_transport.isEmpty() && from == m_transport)
+        if (type == "CLOSE" && !m_transport.isEmpty() && from == m_transport) {
+            EventLog::note("lost", QStringLiteral("CLOSE"));
             drop(true);
+        }
     } else if (ns == NsReceiver) {
         if (type == "RECEIVER_STATUS")
             handleReceiver(msg["status"].toObject());
@@ -369,6 +382,8 @@ void NestCast::handleReceiver(const QJsonObject &status)
     }
     const QString session = app["sessionId"].toString();
     if (!m_session.isEmpty() && session != m_session) {
+        const QString other = apps.isEmpty() ? QString() : apps.first().toObject()["displayName"].toString();
+        EventLog::note("lost", other.isEmpty() ? QStringLiteral("STOP") : other);
         drop(true);                     // gestopt, of iemand anders gebruikt de speaker
         return;
     }
@@ -382,7 +397,11 @@ void NestCast::handleReceiver(const QJsonObject &status)
     send(m_transport, NsConnection, hello);
     m_retries = 0;
     m_giveUp.stop();
+    if (m_cut)
+        EventLog::note("back");
+    m_cut = false;
     if (m_state == Connecting) {
+        EventLog::note("connected");
         m_state = Ready;
         emit stateChanged();
         emit ready();
@@ -448,7 +467,17 @@ void NestCast::handleMedia(const QJsonObject &msg)
             setPlaying(false, true);    // het volgende nummer komt er meteen achteraan
             setPosition(0);
             emit finished();
+        } else if (reason == "ERROR" && m_heardSong && playing() && m_reloads < 3) {
+            // Halverwege een storing: verder waar het was, niet door naar het volgende nummer
+            ++m_reloads;
+            const qreal at = position();
+            EventLog::note("resume", QString::number(m_reloads));
+            setPlaying(false, true);
+            setPosition(at);
+            sendLoad(at);
         } else {
+            if (playing())
+                EventLog::note("idle", reason);
             setPlaying(false);
             if (reason == "ERROR")
                 failLoad();
@@ -457,11 +486,14 @@ void NestCast::handleMedia(const QJsonObject &msg)
     }
     if (st.contains("currentTime"))
         setPosition(st["currentTime"].toDouble() * 1000);
+    noteState(state);
     if (state == "PLAYING" || state == "PAUSED") {
         const bool begins = state == "PLAYING" && !m_playing;
         setPlaying(state == "PLAYING");
-        if (begins)
+        if (begins) {
+            m_heardSong = true;
             emit started();
+        }
     } else if (state == "BUFFERING") {
         // Positie staat stil tijdens het laden; blijft tellen als "bezig met spelen"
         setPlaying(false, !m_pauseLoaded);
@@ -476,6 +508,8 @@ void NestCast::load(const QString &path, const QVariantMap &info, const QString 
         return;
     m_info = info;
     m_cover = QUrl(coverUrl).toLocalFile();
+    m_heardSong = false;
+    m_reloads = 0;
     setPlaying(false);
     setPath(path);
     setPosition(startMs);
@@ -530,7 +564,20 @@ void NestCast::failLoad()
     const QString format = CastServer::unsupported(m_path);
     const bool reached = m_server.fetched(m_offered);
     qWarning("Cast: load failed, format %s, fetched %d", qPrintable(format), int(reached));
+    EventLog::note("loadfail", format.isEmpty() ? (reached ? QString() : QStringLiteral("HTTP")) : format);
     emit loadFailed(format, reached);
+}
+
+// Alleen voor het logboek: wat de speaker uit zichzelf doet
+void NestCast::noteState(const QString &state)
+{
+    if (state == "PAUSED") {
+        if (m_playing && !m_askedPause)
+            EventLog::note("speakerpause");
+        m_askedPause = false;
+    } else if (state == "BUFFERING" && m_playing) {
+        EventLog::note("buffering");
+    }
 }
 
 void NestCast::mediaCommand(const char *type, QJsonObject extra)
@@ -553,8 +600,10 @@ void NestCast::play()
     }
     if (m_mediaSession < 0)             // op de speaker gestopt: opnieuw aanbieden
         sendLoad(m_position);
-    else
+    else {
+        m_askedPause = false;
         mediaCommand("PLAY");
+    }
 }
 
 void NestCast::pause()
@@ -565,6 +614,7 @@ void NestCast::pause()
     } else if (m_mediaSession < 0) {
         setPlaying(false);
     } else {
+        m_askedPause = true;
         mediaCommand("PAUSE");
     }
 }

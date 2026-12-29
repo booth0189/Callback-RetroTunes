@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "coverprovider.h"
+#include "eventlog.h"
 #include "library.h"
 #include "nestcast.h"
 #include "playlists.h"
@@ -41,6 +42,7 @@ int main(int argc, char *argv[])
         std::signal(SIGTERM, onTerm);
     }
 
+    EventLog eventLog;
     Library library;
     Playlists playlists(&library);
     PlayQueue queue(&library);
@@ -51,6 +53,7 @@ int main(int argc, char *argv[])
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->engine()->addImageProvider(QStringLiteral("cover"), new CoverProvider);
     view->rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
+    view->rootContext()->setContextProperty(QStringLiteral("eventLog"), &eventLog);
     view->rootContext()->setContextProperty(QStringLiteral("library"), &library);
     view->rootContext()->setContextProperty(QStringLiteral("playlists"), &playlists);
     view->rootContext()->setContextProperty(QStringLiteral("queue"), &queue);

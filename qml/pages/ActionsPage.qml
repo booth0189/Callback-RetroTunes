@@ -61,6 +61,9 @@ RetroPage {
                 a.push({ id: "removeFromQueue", title: Lang.t("Verwijder uit wachtrij", "Remove from queue") })
                 a.push({ id: "clearQueue", title: Lang.t("Wachtrij wissen", "Clear queue") })
             }
+            if (context === "albums" || context === "artistAlbums")
+                a.push({ id: "albumView", title: Retro.albumGrid ? Lang.t("Toon albums als lijst", "Show albums as list")
+                                                                 : Lang.t("Toon albums als raster", "Show albums as grid") })
             if (item.kind === "playlist") {
                 a.push({ id: "rename", title: Lang.t("Naam wijzigen", "Rename") })
                 a.push({ id: "deletePlaylist", title: Lang.t("Playlist verwijderen", "Delete playlist") })
@@ -101,6 +104,10 @@ RetroPage {
             break
         case "speaker":
             pageStack.replace(Qt.resolvedUrl("SpeakerPage.qml"))
+            break
+        case "albumView":
+            Retro.albumGridSetting.value = !Retro.albumGrid
+            pageStack.pop()
             break
         case "addToPlaylist":
             pageStack.replace(Qt.resolvedUrl("PlaylistPickerPage.qml"), { paths: paths })

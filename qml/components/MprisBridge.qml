@@ -28,9 +28,11 @@ MprisPlayer {
     }
 
     onPlayRequested: Player.anyPlay()
-    onPauseRequested: Player.anyPause()
+    // De knop op het vergrendelscherm stuurt PlayPause. Een losse Pause of Stop komt van het
+    // systeem of een andere app die geluid wil maken.
+    onPauseRequested: Player.systemPause("Pause")
     onPlayPauseRequested: Player.anyToggle()
-    onStopRequested: Player.anyPause()
+    onStopRequested: Player.systemPause("Stop")
     onNextRequested: Player.anyNext()
     onPreviousRequested: Player.anyPrevious()
 }

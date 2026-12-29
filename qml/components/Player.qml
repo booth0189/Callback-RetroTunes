@@ -95,6 +95,9 @@ QtObject {
                 seek(player.pendingSeek)
                 player.pendingSeek = 0
             }
+            if (playbackState === MediaPlayer.PausedState && !player.ownPause && !player.casting)
+                eventLog.add("phonepause")
+            player.ownPause = false
             if (playbackState !== MediaPlayer.PlayingState && !player.casting)
                 queue.savePosition(position)
         }
@@ -219,7 +222,10 @@ QtObject {
     property Timer castIdleTimer: Timer {
         interval: 600000
         running: player.casting && !player.playingSteady
-        onTriggered: player.playOn("")
+        onTriggered: {
+            eventLog.add("idlerelease")
+            player.playOn("")
+        }
     }
 
     property Timer skipTimer: Timer {
@@ -248,6 +254,7 @@ QtObject {
                 var radio = player.radioOn
                 if (radio)
                     player.fm.stop()
+                eventLog.add("sleep")
                 player.pause()
                 player.sleepMinutes = 0
                 player.notify(radio ? Lang.t("Slaaptimer: radio uit", "Sleep timer: radio off")
@@ -301,7 +308,9 @@ QtObject {
         startOutput(false)
     }
 
+    property bool ownPause: false
     function pause() {
+        ownPause = media.playbackState === MediaPlayer.PlayingState
         changing = false
         skipTimer.stop()
         media.pause()
@@ -310,10 +319,12 @@ QtObject {
     }
 
     function toggle() {
-        if (isPlaying)
+        if (isPlaying) {
+            eventLog.add("pause")
             pause()
-        else
+        } else {
             play()
+        }
     }
 
     function next() {
@@ -378,6 +389,7 @@ QtObject {
             startOutput(true)
         } else {
             // Einde van de wachtrij: terug naar het eerste nummer, gestopt
+            eventLog.add("end")
             queue.jumpTo(0)
             stopOutput()
         }
@@ -446,6 +458,17 @@ QtObject {
             fm.stop()
         else
             pause()
+    }
+
+    // Het systeem of een andere app wil even geluid maken op de telefoon.
+    // Speelt de muziek op een speaker, dan zit die daar niet bij in de weg.
+    function systemPause(what) {
+        if (casting && !radioMode) {
+            eventLog.add("sysignored", what)
+            return
+        }
+        eventLog.add("syspause", what)
+        anyPause()
     }
 
     function requestNowPlaying() {

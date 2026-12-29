@@ -85,7 +85,8 @@ function cassetteDraw(ctx, W, H, o) {
     // behuizing met fijne ribbels langs de randen
     rr(2, 2, 376, 232, 12);
     ctx.fillStyle = BODY; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = EDGE; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = EDGE;
+    ctx.stroke();
     ctx.strokeStyle = RIDGE; ctx.lineWidth = 1;
     for (var gx = 30; gx < 352; gx += 4) {
         ctx.beginPath(); ctx.moveTo(gx, 5); ctx.lineTo(gx, 11); ctx.stroke();
@@ -170,5 +171,12 @@ function cassetteDraw(ctx, W, H, o) {
     circle(252, 218, 6); ctx.fill();
     ctx.fillRect(158, 212, 12, 12);
     ctx.fillRect(210, 212, 12, 12);
+    // lichte rand om de cassette, met een donkere er net binnen; als laatste, zodat niets eroverheen valt
+    if (o.edge) {
+        rr(4.5, 4.5, 371, 227, 10);
+        ctx.lineWidth = 2; ctx.strokeStyle = EDGE; ctx.stroke();
+        rr(2, 2, 376, 232, 12);
+        ctx.lineWidth = 3; ctx.strokeStyle = o.edge; ctx.stroke();
+    }
     ctx.restore();
 }

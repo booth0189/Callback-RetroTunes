@@ -172,6 +172,7 @@ RetroPage {
             bg: Retro.bg
             fg: Retro.fg
             dim: Retro.dim
+            edge: Retro.pal.tapeEdge || ""
             MouseArea {
                 anchors.fill: parent
                 // tikken wisselt tussen cassette en hoes

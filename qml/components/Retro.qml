@@ -35,6 +35,12 @@ QtObject {
         key: "/apps/harbour-retrotunes/outer"
         defaultValue: true
     }
+    // Albums als lijst of als raster
+    property ConfigurationValue albumGridSetting: ConfigurationValue {
+        key: "/apps/harbour-retrotunes/albumGrid"
+        defaultValue: false
+    }
+    readonly property bool albumGrid: albumGridSetting.value === true || albumGridSetting.value === "true"
     readonly property bool outer: outerSetting.value === true || outerSetting.value === "true"
     readonly property bool cassette: cassetteSetting.value === true || cassetteSetting.value === "true"
     readonly property bool retroCovers: retroCoversSetting.value === true || retroCoversSetting.value === "true"
@@ -85,7 +91,7 @@ QtObject {
 
     // ------------------------------------------------------------ kleuren
     readonly property var themes: ({
-        "c64":   { name: "Commodore 64", bg: "#352879", fg: "#a5a0ff", dim: "#7469c4" },
+        "c64":   { name: "Commodore 64", bg: "#352879", fg: "#a5a0ff", dim: "#7469c4", tapeEdge: "#a5a0ff" },
         "amber": { name: "Amber monitor", bg: "#140c00", fg: "#ffb000", dim: "#8a5f00" },
         "green": { name: "Groene fosfor", nameEn: "Green phosphor", bg: "#021404", fg: "#33ff66", dim: "#1a8a36" },
         "lcd":   { name: "Zakrekenmachine LCD", nameEn: "Calculator LCD", bg: "#b6c39a", fg: "#1e2a1a", dim: "#5d6b52" }

@@ -22,7 +22,8 @@ SOURCES += \
     src/castfinder.cpp \
     src/castserver.cpp \
     src/nestcast.cpp \
-    src/alacwav.cpp
+    src/alacwav.cpp \
+    src/eventlog.cpp
 
 HEADERS += \
     src/tagreader.h \
@@ -35,7 +36,8 @@ HEADERS += \
     src/castfinder.h \
     src/castserver.h \
     src/nestcast.h \
-    src/alacwav.h
+    src/alacwav.h \
+    src/eventlog.h
 
 # Eigen map per versie: het startscherm onthoudt QML op bestandsnaam
 outer.files = outer/*.qml

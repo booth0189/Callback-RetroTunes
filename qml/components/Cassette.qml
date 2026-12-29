@@ -15,6 +15,7 @@ Canvas {
     property color bg: "black"
     property color fg: "white"
     property color dim: "gray"
+    property string edge: ""        // kleur van de omlijning, leeg = donker
 
     property real angleL: 0
     property real angleR: 0
@@ -33,6 +34,7 @@ Canvas {
     onProgressChanged: if (!ticker.running) requestPaint()
     onBgChanged: requestPaint()
     onFgChanged: requestPaint()
+    onEdgeChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
     onAvailableChanged: if (available) loadCover()
@@ -70,7 +72,7 @@ Canvas {
         var ctx = getContext("2d")
         var cover = (_loadedCover !== "" && isImageLoaded(_loadedCover)) ? _loadedCover : null
         Tape.cassetteDraw(ctx, width, height, {
-            bg: String(bg), fg: String(fg), dim: String(dim),
+            bg: String(bg), fg: String(fg), dim: String(dim), edge: edge,
             title: title, artist: artist, progress: progress,
             angleL: angleL, angleR: angleR, scroll: scroll, cover: cover
         })

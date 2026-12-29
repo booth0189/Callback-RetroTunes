@@ -89,6 +89,7 @@ private:
     void setPath(const QString &path);
     void sendLoad(qreal startMs);
     void failLoad();
+    void noteState(const QString &state);
     void beat();
 
     CastFinder m_finder;
@@ -117,6 +118,10 @@ private:
     QString m_cover;
     bool m_playing = false;
     bool m_wantPlay = false;            // speelt zodra het geladen is
+    bool m_heardSong = false;           // dit nummer heeft echt gespeeld
+    int m_reloads = 0;
+    bool m_askedPause = false;
+    bool m_cut = false;                 // verbinding viel weg, nog niet terug
     bool m_pauseLoaded = false;         // pauze gevraagd tijdens het laden
     qreal m_position = 0;
     QElapsedTimer m_since;              // sinds m_position gemeten is

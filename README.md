@@ -8,6 +8,8 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
 
 - **Formats:** MP3, FLAC, M4A/AAC, Ogg Vorbis, Opus and WAV (played through the system's GStreamer).
 - **Library** like on an iPod: Artists → Albums → Songs, plus Albums, Songs and Genres.
+- **Albums as a list or a grid** of three covers side by side (*Settings → Albums*, or hold **OK** on an album).
+- **Log** (*Settings → Log*): shows why the music stopped. It stays on the phone and holds no song titles.
   It looks for music in *Music*, *Downloads* and on the **memory card**.
   Add or remove folders yourself in *Settings → Music folders*.
   Removing a folder only takes it out of the app; your files stay where they are.
@@ -91,8 +93,8 @@ On a Mac it uses Docker or VirtualBox for the build engine.
    sfdk build
    ```
 
-   The package ends up in `RPMS/harbour-retrotunes-1.4.7-1.aarch64.rpm`.
-   In the releases this file is called `RetroTunes1.4.7.rpm`.
+   The package ends up in `RPMS/harbour-retrotunes-1.4.8-1.aarch64.rpm`.
+   In the releases this file is called `RetroTunes1.4.8.rpm`.
    (Change the target's version number to one that `sfdk tools list` shows.)
 
 ## Installing on the phone
@@ -104,7 +106,7 @@ Download the latest `.rpm` from [Releases](https://github.com/booth0189/Callback
    Or use the terminal/SSH:
 
    ```bash
-   devel-su pkcon install-local RetroTunes1.4.7.rpm
+   devel-su pkcon install-local RetroTunes1.4.8.rpm
    ```
 
 3. Open the app once, so it can set up the outer display.
@@ -161,6 +163,7 @@ src/castfinder.*     finds Cast speakers on the Wi-Fi (mDNS)
 src/nestcast.*       controls the speaker (Google Cast)
 src/castserver.*     small web server the speaker gets the song from
 src/alacwav.*        reads Apple Lossless as if it were WAV
+src/eventlog.*       why did the music stop (Settings → Log)
 qml/components/      theme (Retro), player (Player), list, base page
 qml/i18n/            Dutch and English texts
 qml/pages/           screens: main menu, browsing, Now playing, options, settings
