@@ -16,7 +16,7 @@ QtObject {
     readonly property real position: castHere ? cast.position
                                      : casting || (pendingSeek > 0 && !isPlaying) ? pendingSeek : media.position
     readonly property real duration: media.duration > 0 ? media.duration : currentInfo.duration || 0
-    readonly property var currentInfo: queue.currentPath !== "" ? infoFor(queue.currentPath, library.english) : ({})
+    readonly property var currentInfo: queue.currentPath !== "" ? infoFor(queue.currentPath, library.english, covers.revision) : ({})
 
     // Tussen twee nummers staat de speler heel even stil. Voor het vergrendel- en
     // buitenscherm telt dat als doorspelen, anders knippert daar het gewone scherm.
@@ -57,6 +57,23 @@ QtObject {
     property Timer artTimer: Timer {
         interval: 30
         onTriggered: player.artUrl = library.exportCover(queue.currentPath)
+    }
+    property Connections coverEvents: Connections {
+        target: covers
+        onCoversChanged: if (player.artPath !== "") player.artTimer.restart()
+        onFinished: {
+            var ok = found === 1 ? Lang.t("1 hoes gevonden", "1 cover found") : found + Lang.t(" hoezen gevonden", " covers found")
+            if (error === "network")
+                player.notify((found > 0 ? ok + ". " : "") + Lang.t("Zoeken gestopt: geen verbinding met internet", "Search stopped: no internet connection"), 5000)
+            else if (error === "busy")
+                player.notify((found > 0 ? ok + ". " : "") + Lang.t("MusicBrainz is nu te druk. Probeer het later nog eens.", "MusicBrainz is too busy now. Try again later."), 6000)
+            else if (error === "" && searched === 0)
+                player.notify(Lang.t("Er missen geen hoezen", "No covers are missing"), 4000)
+            else if (error === "" && searched === 1 && found === 0)
+                player.notify(Lang.t("Geen hoes gevonden", "No cover found"), 4000)
+            else
+                player.notify(ok + (searched > 1 ? Lang.t(" van ", " of ") + searched : ""), 4000)
+        }
     }
     property string countedPath: ""
     property int errorStreak: 0

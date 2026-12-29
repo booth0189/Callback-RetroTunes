@@ -37,6 +37,9 @@ RetroTunes is designed for the 8020's 480 × 640 screen and T9 keypad. It also w
 - **Retro looks:** four colour themes (Commodore 64, amber monitor, green phosphor, LCD),
   scanlines, and album covers as pixelated, dithered images in the theme colour (can be turned off).
 - Album covers from the tags (MP3/FLAC/M4A/Ogg) or from `cover.jpg`/`folder.jpg` in the folder.
+- **Find missing covers:** *Settings → Find covers* looks up albums without a cover on [MusicBrainz](https://musicbrainz.org)
+  and gets the picture from the [Cover Art Archive](https://coverartarchive.org). Or hold **OK** on one album.
+  This only happens when you ask for it, and sends just the artist and album title. Your music files are not changed.
 - Control from the lock screen or headphones through MPRIS (if the system supports it).
 
 ## Keys
@@ -93,8 +96,8 @@ On a Mac it uses Docker or VirtualBox for the build engine.
    sfdk build
    ```
 
-   The package ends up in `RPMS/harbour-retrotunes-1.4.9-1.aarch64.rpm`.
-   In the releases this file is called `RetroTunes1.4.9.rpm`.
+   The package ends up in `RPMS/harbour-retrotunes-1.5.0-1.aarch64.rpm`.
+   In the releases this file is called `RetroTunes1.5.0.rpm`.
    (Change the target's version number to one that `sfdk tools list` shows.)
 
 ## Installing on the phone
@@ -106,7 +109,7 @@ Download the latest `.rpm` from [Releases](https://github.com/booth0189/Callback
    Or use the terminal/SSH:
 
    ```bash
-   devel-su pkcon install-local RetroTunes1.4.9.rpm
+   devel-su pkcon install-local RetroTunes1.5.0.rpm
    ```
 
 3. Open the app once, so it can set up the outer display.

@@ -11,6 +11,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "coverfinder.h"
 #include "coverprovider.h"
 #include "eventlog.h"
 #include "library.h"
@@ -44,6 +45,7 @@ int main(int argc, char *argv[])
 
     EventLog eventLog;
     Library library;
+    CoverFinder covers(&library);
     Playlists playlists(&library);
     PlayQueue queue(&library);
     RadioAudio radioAudio;
@@ -55,6 +57,7 @@ int main(int argc, char *argv[])
     view->rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     view->rootContext()->setContextProperty(QStringLiteral("eventLog"), &eventLog);
     view->rootContext()->setContextProperty(QStringLiteral("library"), &library);
+    view->rootContext()->setContextProperty(QStringLiteral("covers"), &covers);
     view->rootContext()->setContextProperty(QStringLiteral("playlists"), &playlists);
     view->rootContext()->setContextProperty(QStringLiteral("queue"), &queue);
     view->rootContext()->setContextProperty(QStringLiteral("radioAudio"), &radioAudio);

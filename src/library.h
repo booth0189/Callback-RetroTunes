@@ -94,6 +94,7 @@ public:
     // Bladeren
     Q_INVOKABLE QVariantList artists() const;
     Q_INVOKABLE QVariantList albums(const QString &artist = QString()) const;
+    QVariantList albumsWithoutTagCover() const; // artist, album, path
     Q_INVOKABLE QVariantList genres() const;
     Q_INVOKABLE QVariantList tracks(const QString &artist = QString(), const QString &album = QString(),
                                     const QString &genre = QString()) const;

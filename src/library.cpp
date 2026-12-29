@@ -1,4 +1,5 @@
 #include "library.h"
+#include "coverfinder.h"
 #include "coverprovider.h"
 #include "tagreader.h"
 
@@ -531,7 +532,11 @@ const Track *Library::find(const QString &path) const
 
 QString Library::coverKey(const QString &path) const
 {
-    return QString::fromLatin1(path.toUtf8().toHex());
+    const QString key = QString::fromLatin1(path.toUtf8().toHex());
+    // Na het ophalen van een hoes een andere naam, anders blijft het oude plaatje staan
+    const Track *t = find(path);
+    const int rev = t ? CoverFinder::revisionOf(t->albumArtist.isEmpty() ? t->artist : t->albumArtist, t->album) : 0;
+    return rev > 0 ? key + '.' + QString::number(rev) : key;
 }
 
 QString Library::exportCover(const QString &path) const
@@ -543,7 +548,7 @@ QString Library::exportCover(const QString &path) const
         return QString();
     // Eigen naam per nummer, want het startscherm onthoudt afbeeldingen op naam
     const QString name = QString::fromLatin1(
-        QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Md5).toHex()) + ".jpg";
+        QCryptographicHash::hash(coverKey(path).toLatin1(), QCryptographicHash::Md5).toHex()) + ".jpg";
     const QString file = dir + "/" + name;
     const QImage img = CoverProvider::loadCover(path);
     const bool ok = !img.isNull()
@@ -701,6 +706,41 @@ QVariantList Library::albums(const QString &artist) const
         m.insert("count", a.count);
         m.insert("coverKey", a.cover);
         m.insert("subtitle", a.year > 0 ? QString("%1 · %2").arg(a.artist).arg(a.year) : a.artist);
+        out << m;
+    }
+    return out;
+}
+
+QVariantList Library::albumsWithoutTagCover() const
+{
+    struct Album { QString artist; QString album; QString path; bool cover = false; };
+    QHash<QString, int> index;
+    QVector<Album> list;
+    for (const Track &t : m_tracks) {
+        const QString artist = t.albumArtist.isEmpty() ? t.artist : t.albumArtist;
+        if (artist.trimmed().isEmpty() || t.album.trimmed().isEmpty())
+            continue;
+        const QString key = t.album + QChar(0x1f) + artist;
+        auto it = index.constFind(key);
+        if (it == index.constEnd()) {
+            it = index.insert(key, list.size());
+            Album a;
+            a.artist = artist;
+            a.album = t.album;
+            a.path = t.path;
+            list << a;
+        }
+        if (t.hasCover)
+            list[it.value()].cover = true;
+    }
+    QVariantList out;
+    for (const Album &a : list) {
+        if (a.cover)
+            continue;
+        QVariantMap m;
+        m.insert("artist", a.artist);
+        m.insert("album", a.album);
+        m.insert("path", a.path);
         out << m;
     }
     return out;

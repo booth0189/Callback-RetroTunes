@@ -29,6 +29,11 @@ RetroPage {
               subtitle: Lang.t("Hoes en nummer tijdens afspelen", "Cover and song while playing"),
               value: Retro.outer ? Lang.t("aan", "on") : Lang.t("uit", "off") },
             { id: "covers", title: Lang.t("Retro hoesjes", "Retro covers"), value: Retro.retroCovers ? Lang.t("aan", "on") : Lang.t("uit", "off") },
+            { id: "findcovers", title: Lang.t("Hoezen zoeken", "Find covers"),
+              subtitle: covers.waiting ? Lang.t("MusicBrainz is druk, even wachten...", "MusicBrainz is busy, waiting...")
+                          : covers.busy ? Lang.t("OK = stoppen · gevonden: ", "OK = stop · found: ") + covers.found
+                                    : Lang.t("Vraagt musicbrainz.org naar je albums", "Asks musicbrainz.org about your albums"),
+              value: covers.busy ? covers.done + "/" + covers.total : "" },
             { id: "scanlines", title: "Scanlines", value: Retro.scanlines ? Lang.t("aan", "on") : Lang.t("uit", "off") },
             { id: "hints", title: Lang.t("Toetshulp", "Key hints"), value: Retro.hints ? Lang.t("aan", "on") : Lang.t("uit", "off") },
             { id: "speaker", title: Lang.t("Speel af op", "Play on"), subtitle: Player.outputName(), value: ">" },
@@ -50,6 +55,10 @@ RetroPage {
     Connections {
         target: Lang
         onEnglishChanged: page.build()
+    }
+    Connections {
+        target: covers
+        onProgressChanged: page.build()
     }
     Connections {
         target: cast
@@ -97,6 +106,15 @@ RetroPage {
             case "albums": Retro.albumGridSetting.value = !Retro.albumGrid; break
             case "outer": Retro.outerSetting.value = !Retro.outer; break
             case "covers": Retro.retroCoversSetting.value = !Retro.retroCovers; break
+            case "findcovers":
+                if (covers.busy) {
+                    covers.stop()
+                } else if (library.scanning) {
+                    Player.notify(Lang.t("Bibliotheek wordt gescand...", "Scanning library..."))
+                } else {
+                    covers.searchMissing()
+                }
+                break
             case "scanlines": Retro.scanlinesSetting.value = !Retro.scanlines; break
             case "hints": Retro.hintsSetting.value = !Retro.hints; break
             case "sleep": Player.cycleSleep(); break

@@ -141,6 +141,10 @@ RetroPage {
         onLibraryChanged: page.reload()
     }
     Connections {
+        target: covers
+        onCoversChanged: if (page.albumMode) page.reload()
+    }
+    Connections {
         target: playlists
         onChanged: if (page.mode === "playlist" || page.mode === "playlists") page.reload()
     }

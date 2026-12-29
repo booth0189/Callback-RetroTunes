@@ -1,4 +1,5 @@
 #include "coverprovider.h"
+#include "coverfinder.h"
 #include "tagreader.h"
 
 #include <QDir>
@@ -42,7 +43,10 @@ QImage CoverProvider::loadCover(const QString &path)
                 return img;
         }
     }
-    return QImage();
+    // Terugval: hoes die de app zelf van internet heeft gehaald
+    const std::string &artist = info.albumArtist.empty() ? info.artist : info.albumArtist;
+    const QString file = CoverFinder::fileFor(QString::fromStdString(artist), QString::fromStdString(info.album));
+    return file.isEmpty() || !QFile::exists(file) ? QImage() : QImage(file);
 }
 
 QImage CoverProvider::retroize(const QImage &src, const QColor &tint, int pixels)
@@ -79,11 +83,13 @@ QImage CoverProvider::requestImage(const QString &id, QSize *size, const QSize &
     if (slash < 0)
         return QImage();
     const QString mode = id.left(slash);
-    const QString path = QString::fromUtf8(QByteArray::fromHex(id.mid(slash + 1).toLatin1()));
+    // <hex-pad> of <hex-pad>.<versie>, zie Library::coverKey
+    const QString item = id.mid(slash + 1);
+    const QString path = QString::fromUtf8(QByteArray::fromHex(item.section('.', 0, 0).toLatin1()));
     const int target = qMax(requestedSize.width(), requestedSize.height()) > 0
                            ? qMax(requestedSize.width(), requestedSize.height())
                            : 512;
-    const QString key = QString("%1|%2|%3").arg(mode).arg(target).arg(path);
+    const QString key = QString("%1|%2|%3").arg(mode).arg(target).arg(item);
 
     {
         QMutexLocker lock(&m_mutex);

@@ -3,7 +3,7 @@
 
 Name:       harbour-retrotunes
 Summary:    Retro music player for the Commodore Callback 8020
-Version:    1.4.9
+Version:    1.5.0
 Release:    1
 License:    MIT
 URL:        https://github.com/booth0189/Callback-RetroTunes

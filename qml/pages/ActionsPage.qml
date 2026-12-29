@@ -64,6 +64,13 @@ RetroPage {
             if (context === "albums" || context === "artistAlbums")
                 a.push({ id: "albumView", title: Retro.albumGrid ? Lang.t("Toon albums als lijst", "Show albums as list")
                                                                  : Lang.t("Toon albums als raster", "Show albums as grid") })
+            if (item.kind === "album" && paths.length > 0) {
+                if (covers.fetched(item.artist, item.title))
+                    a.push({ id: "removeCover", title: Lang.t("Opgehaalde hoes weg", "Remove found cover") })
+                else if (!covers.busy && covers.canSearch(paths[0]))
+                    a.push({ id: "findCover", title: Lang.t("Zoek hoes op internet", "Find cover online"),
+                             subtitle: Lang.t("Vraagt musicbrainz.org naar dit album", "Asks musicbrainz.org about this album") })
+            }
             if (item.kind === "playlist") {
                 a.push({ id: "rename", title: Lang.t("Naam wijzigen", "Rename") })
                 a.push({ id: "deletePlaylist", title: Lang.t("Playlist verwijderen", "Delete playlist") })
@@ -107,6 +114,15 @@ RetroPage {
             break
         case "albumView":
             Retro.albumGridSetting.value = !Retro.albumGrid
+            pageStack.pop()
+            break
+        case "findCover":
+            covers.searchAlbum(paths[0])
+            Player.notify(Lang.t("Hoes zoeken...", "Looking for a cover..."), 4000)
+            pageStack.pop()
+            break
+        case "removeCover":
+            covers.remove(item.artist, item.title)
             pageStack.pop()
             break
         case "addToPlaylist":
