@@ -239,8 +239,8 @@ void CoverFinder::retry(QNetworkReply *reply, bool image)
 QNetworkReply *CoverFinder::request(const QUrl &url)
 {
     QNetworkRequest req(url);
-    // MusicBrainz wil weten welke app er vraagt; hier staat niets over de gebruiker
-    req.setRawHeader("User-Agent", "RetroMusicPlayer/" APP_VERSION);
+    // MusicBrainz vraagt om de naam van de app en een contactadres; niets over de gebruiker
+    req.setRawHeader("User-Agent", "RetroTunes/" APP_VERSION " ( https://github.com/booth0189/Callback-RetroTunes )");
     QNetworkReply *reply = m_net.get(req);
     m_reply = reply;
     QTimer *timeout = new QTimer(reply);
