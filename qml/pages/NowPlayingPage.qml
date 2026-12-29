@@ -118,20 +118,30 @@ RetroPage {
             // Waar het nummer speelt; toets 9 of erop tikken = ander apparaat
             Rectangle {
                 id: device
-                readonly property real room: Math.min(statusRow.width / 2 - queueText.width, statusRow.width / 2 - modeText.width) * 2 - 2 * Retro.margin
-                anchors.centerIn: parent
-                width: Math.min(room, deviceText.implicitWidth + 2 * Retro.margin)
+                // In het midden; opgeschoven als de teller of de tekens rechts anders in de weg staan
+                readonly property real from: queueText.width > 0 ? queueText.width + Retro.margin : 0
+                readonly property real to: statusRow.width - (modeText.width > 0 ? modeText.width + Retro.margin : 0)
+                readonly property real side: Retro.margin * 0.75
+                width: Math.min(to - from, deviceText.implicitWidth + deviceArrow.width + 2.5 * side)
+                x: Math.round(Math.max(from, Math.min(to - width, (statusRow.width - width) / 2)))
                 height: parent.height
                 color: deviceTap.pressed || Player.casting ? Retro.fg : "transparent"
                 border { color: Retro.fg; width: 1 }
                 Text {
                     id: deviceText
-                    anchors.centerIn: parent
-                    width: Math.min(implicitWidth, device.width - Retro.margin)
+                    anchors { left: parent.left; leftMargin: device.side; right: deviceArrow.left; rightMargin: device.side / 2; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight
                     font { family: Retro.fontFamily; pixelSize: Retro.fontSmall; bold: true }
                     color: deviceTap.pressed || Player.casting ? Retro.bg : Retro.fg
-                    text: "9 " + (cast.connecting ? Lang.t("Verbinden...", "Connecting...") : Player.outputName())
+                    text: cast.connecting ? Lang.t("Verbinden...", "Connecting...")
+                                          : Lang.t("Speelt op: ", "Playing on: ") + Player.outputName()
+                }
+                Text {
+                    id: deviceArrow
+                    anchors { right: parent.right; rightMargin: device.side; verticalCenter: parent.verticalCenter }
+                    font: deviceText.font
+                    color: deviceText.color
+                    text: "▾"
                 }
                 MouseArea {
                     id: deviceTap
@@ -144,7 +154,7 @@ RetroPage {
                 anchors.left: parent.left
                 font { family: Retro.fontFamily; pixelSize: Retro.fontSmall }
                 color: Retro.dim
-                text: queue.count > 0 ? (queue.currentIndex + 1) + Lang.t(" van ", " of ") + queue.count : ""
+                text: queue.count > 0 ? (queue.currentIndex + 1) + "/" + queue.count : ""
             }
             Text {
                 id: modeText
