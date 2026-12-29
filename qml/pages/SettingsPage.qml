@@ -30,6 +30,7 @@ RetroPage {
             { id: "covers", title: Lang.t("Retro hoesjes", "Retro covers"), value: Retro.retroCovers ? Lang.t("aan", "on") : Lang.t("uit", "off") },
             { id: "scanlines", title: "Scanlines", value: Retro.scanlines ? Lang.t("aan", "on") : Lang.t("uit", "off") },
             { id: "hints", title: Lang.t("Toetshulp", "Key hints"), value: Retro.hints ? Lang.t("aan", "on") : Lang.t("uit", "off") },
+            { id: "speaker", title: Lang.t("Speel af op", "Play on"), subtitle: Player.outputName(), value: ">" },
             { id: "sleep", title: Lang.t("Slaaptimer", "Sleep timer"), value: Player.sleepText() },
             { id: "rescan", title: Lang.t("Bibliotheek opnieuw scannen", "Rescan library"),
               subtitle: library.scanning ? Lang.t("Bezig... ", "Busy... ") + library.scanProgress : library.trackCount + Lang.t(" nummers", " songs") },
@@ -47,6 +48,10 @@ RetroPage {
     Connections {
         target: Lang
         onEnglishChanged: page.build()
+    }
+    Connections {
+        target: cast
+        onStateChanged: page.build()
     }
     Connections {
         target: Retro
@@ -76,6 +81,9 @@ RetroPage {
                 pageStack.push(Qt.resolvedUrl("MusicFoldersPage.qml"))
                 return
             case "language": Lang.next(); break
+            case "speaker":
+                pageStack.push(Qt.resolvedUrl("SpeakerPage.qml"))
+                return
             case "menu":
                 pageStack.push(Qt.resolvedUrl("MenuItemsPage.qml"))
                 return

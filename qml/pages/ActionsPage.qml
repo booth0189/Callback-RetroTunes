@@ -29,6 +29,7 @@ RetroPage {
             a.push({ id: "resetFolders", title: Lang.t("Ja, herstellen", "Yes, restore"),
                      subtitle: Lang.t("Je eigen mappenlijst vervalt", "Your own folder list is dropped") })
         } else if (context === "nowplaying") {
+            a.push({ id: "speaker", title: Lang.t("Speel af op", "Play on"), subtitle: Player.outputName(), arrow: true })
             a.push({ id: "addToPlaylist", title: Lang.t("Voeg toe aan playlist", "Add to playlist"), arrow: true })
             a.push({ id: "goAlbum", title: Lang.t("Ga naar album", "Go to album"), arrow: true })
             a.push({ id: "goArtist", title: Lang.t("Ga naar artiest", "Go to artist"), arrow: true })
@@ -98,6 +99,9 @@ RetroPage {
             Player.notify(Lang.t("In wachtrij: ", "Queued: ") + count(paths.length))
             pageStack.pop()
             break
+        case "speaker":
+            pageStack.replace(Qt.resolvedUrl("SpeakerPage.qml"))
+            break
         case "addToPlaylist":
             pageStack.replace(Qt.resolvedUrl("PlaylistPickerPage.qml"), { paths: paths })
             break
@@ -142,11 +146,11 @@ RetroPage {
             var wasPlaying = Player.isPlaying
             queue.removeAt(itemIndex)
             if (wasCurrent && wasPlaying && queue.count > 0)
-                Player.media.play()
+                Player.startOutput(true)
             pageStack.pop()
             break
         case "clearQueue":
-            Player.media.stop()
+            Player.stopOutput()
             queue.clear()
             pageStack.pop()
             break

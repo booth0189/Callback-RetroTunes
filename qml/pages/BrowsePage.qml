@@ -203,7 +203,8 @@ RetroPage {
             case "track":
                 if (page.mode === "queue") {
                     queue.jumpTo(index)
-                    Player.media.play()
+                    Player.pendingSeek = 0
+                    Player.startOutput(true)
                     pageStack.pop()
                 } else {
                     page.playAndShow(page.trackPaths(), page.trackIndex(index), false)

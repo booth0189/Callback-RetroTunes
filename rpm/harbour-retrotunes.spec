@@ -3,7 +3,7 @@
 
 Name:       harbour-retrotunes
 Summary:    Retro music player for the Commodore Callback 8020
-Version:    1.4.5
+Version:    1.4.6
 Release:    1
 License:    MIT
 URL:        https://github.com/booth0189/Callback-RetroTunes
@@ -19,6 +19,7 @@ BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  pkgconfig(Qt5DBus)
+BuildRequires:  pkgconfig(Qt5Network)
 BuildRequires:  pkgconfig(libresourceqt5)
 BuildRequires:  desktop-file-utils
 
@@ -26,6 +27,7 @@ BuildRequires:  desktop-file-utils
 RetroTunes is a retro music player for Sailfish OS. It plays MP3, FLAC,
 M4A/AAC, Ogg Vorbis, Opus and WAV, with a library, playlists, shuffle and
 repeat. It also plays the FM radio of the 8020 and saves your stations.
+Music can also play on a Google Nest or other Cast speaker.
 It can be controlled entirely with the keys.
 
 %prep

@@ -9,6 +9,6 @@ Comment=Retro music player
 Comment[nl]=Retro muziekspeler
 
 [X-Sailjail]
-Permissions=Audio;Music;Downloads;RemovableMedia
+Permissions=Audio;Music;Downloads;RemovableMedia;Internet
 OrganizationName=org.retrotunes
 ApplicationName=harbour-retrotunes

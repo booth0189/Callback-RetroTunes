@@ -1,0 +1,594 @@
+#include "nestcast.h"
+
+#include <QFileInfo>
+#include <QHostAddress>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSslConfiguration>
+#include <QUrl>
+#include <QtEndian>
+
+namespace {
+
+const char NsConnection[] = "urn:x-cast:com.google.cast.tp.connection";
+const char NsHeartbeat[] = "urn:x-cast:com.google.cast.tp.heartbeat";
+const char NsReceiver[] = "urn:x-cast:com.google.cast.receiver";
+const char NsMedia[] = "urn:x-cast:com.google.cast.media";
+const char PlayerApp[] = "CC1AD845";    // standaardspeler van Google Cast
+const char Sender[] = "sender-0";
+const char Receiver[] = "receiver-0";
+const quint32 MaxMessage = 256 * 1024;  // de speaker stuurt hooguit 64 kB
+
+// CastMessage is protobuf met zeven velden; dat past makkelijk zonder bibliotheek
+void putVarint(QByteArray &out, quint32 v)
+{
+    while (v >= 0x80) {
+        out += char(v | 0x80);
+        v >>= 7;
+    }
+    out += char(v);
+}
+
+void putString(QByteArray &out, int field, const QByteArray &value)
+{
+    out += char(field << 3 | 2);
+    putVarint(out, quint32(value.size()));
+    out += value;
+}
+
+bool getVarint(const QByteArray &d, int &pos, quint64 &v)
+{
+    v = 0;
+    for (int shift = 0; shift < 64 && pos < d.size(); shift += 7) {
+        const quint8 b = quint8(d[pos++]);
+        v |= quint64(b & 0x7f) << shift;
+        if (!(b & 0x80))
+            return true;
+    }
+    return false;
+}
+
+bool decode(const QByteArray &d, QString &from, QString &ns, QByteArray &text)
+{
+    int pos = 0;
+    while (pos < d.size()) {
+        quint64 key, v;
+        if (!getVarint(d, pos, key) || !getVarint(d, pos, v))
+            return false;
+        if ((key & 7) == 0)
+            continue;
+        if ((key & 7) != 2 || v > quint64(d.size() - pos))
+            return false;
+        const QByteArray value = d.mid(pos, int(v));
+        pos += int(v);
+        switch (key >> 3) {
+        case 2: from = QString::fromUtf8(value); break;
+        case 4: ns = QString::fromUtf8(value); break;
+        case 6: text = value; break;
+        }
+    }
+    return true;
+}
+
+}
+
+NestCast::NestCast(QObject *parent)
+    : QObject(parent)
+{
+    connect(&m_finder, &CastFinder::devicesChanged, this, &NestCast::devicesChanged);
+    connect(&m_finder, &CastFinder::activeChanged, this, &NestCast::searchingChanged);
+    m_beat.setInterval(5000);
+    connect(&m_beat, &QTimer::timeout, this, &NestCast::beat);
+    m_tick.setInterval(500);
+    connect(&m_tick, &QTimer::timeout, this, &NestCast::positionChanged);
+    m_giveUp.setSingleShot(true);
+    connect(&m_giveUp, &QTimer::timeout, this, [this]() { drop(true); });
+    m_retry.setSingleShot(true);
+    m_retry.setInterval(2000);
+    connect(&m_retry, &QTimer::timeout, this, &NestCast::openSocket);
+}
+
+NestCast::~NestCast()
+{
+    leave();
+}
+
+QVariantList NestCast::devices() const
+{
+    QVariantList list;
+    for (const CastFinder::Device &d : m_finder.devices()) {
+        QVariantMap m;
+        m["id"] = d.id;
+        m["name"] = d.name;
+        m["model"] = d.model;
+        list.append(m);
+    }
+    return list;
+}
+
+qreal NestCast::position() const
+{
+    return m_position + (m_playing && m_since.isValid() ? m_since.elapsed() : 0);
+}
+
+void NestCast::setPosition(qreal ms)
+{
+    m_position = ms;
+    m_since.start();
+    emit positionChanged();
+}
+
+void NestCast::setPlaying(bool playing, bool wanted)
+{
+    const bool was = this->playing();
+    if (playing != m_playing) {
+        m_position = position();
+        m_since.start();
+        m_playing = playing;
+        if (playing)
+            m_tick.start();
+        else
+            m_tick.stop();
+    }
+    m_wantPlay = wanted;
+    if (was != this->playing())
+        emit playingChanged();
+}
+
+void NestCast::setPath(const QString &path)
+{
+    if (path == m_path)
+        return;
+    m_path = path;
+    emit pathChanged();
+}
+
+// ---------------------------------------------------------------- verbinding
+
+void NestCast::connectTo(const QString &id)
+{
+    for (const CastFinder::Device &d : m_finder.devices()) {
+        if (d.id != id)
+            continue;
+        if (m_state != Off && m_device.id == id)
+            return;
+        leave();
+        if (!m_server.start()) {
+            emit connectFailed();
+            return;
+        }
+        m_device = d;
+        m_state = Connecting;
+        m_retries = 0;
+        emit stateChanged();
+        m_giveUp.start(12000);
+        openSocket();
+        return;
+    }
+    emit connectFailed();
+}
+
+void NestCast::openSocket()
+{
+    if (m_socket) {
+        m_socket->disconnect(this);
+        m_socket->abort();
+        m_socket->deleteLater();
+    }
+    m_buffer.clear();
+    m_socket = new QSslSocket(this);
+    // Een Cast-speaker heeft een zelfgemaakt certificaat, daar valt niets aan na te kijken
+    QSslConfiguration conf = m_socket->sslConfiguration();
+    conf.setPeerVerifyMode(QSslSocket::VerifyNone);
+    conf.setCaCertificates(QList<QSslCertificate>());
+    m_socket->setSslConfiguration(conf);
+    connect(m_socket, &QSslSocket::encrypted, this, [this]() {
+        m_heard.start();
+        m_beat.start();
+        QJsonObject hello;
+        hello["type"] = QStringLiteral("CONNECT");
+        send(Receiver, NsConnection, hello);
+        QJsonObject msg;
+        if (m_session.isEmpty()) {
+            msg["type"] = QStringLiteral("LAUNCH");
+            msg["appId"] = QString::fromLatin1(PlayerApp);
+        } else {                        // even weg geweest: kijken of onze speler er nog is
+            msg["type"] = QStringLiteral("GET_STATUS");
+        }
+        request(Receiver, NsReceiver, msg);
+    });
+    connect(m_socket, &QSslSocket::readyRead, this, &NestCast::readMessages);
+    connect(m_socket, &QSslSocket::disconnected, this, &NestCast::socketGone);
+    connect(m_socket, static_cast<void (QAbstractSocket::*)(QAbstractSocket::SocketError)>(&QAbstractSocket::error),
+            this, [this](QAbstractSocket::SocketError) {
+        qWarning("Cast: %s", qPrintable(m_socket->errorString()));
+        socketGone();
+    });
+    m_socket->connectToHostEncrypted(m_device.host, m_device.port);
+}
+
+void NestCast::socketGone()
+{
+    m_beat.stop();
+    if (m_state == Off || m_retry.isActive())
+        return;
+    m_transport.clear();
+    if (m_state == Ready && !m_giveUp.isActive())
+        m_giveUp.start(45000);
+    // Korte wifi-storing: de speaker speelt door uit zijn buffer, dus opnieuw proberen
+    if (++m_retries > 15)
+        QTimer::singleShot(0, this, [this]() { if (m_state != Off) drop(true); });
+    else
+        m_retry.start();
+}
+
+void NestCast::leave()
+{
+    if (m_state == Off)
+        return;
+    if (m_socket && m_socket->isEncrypted() && !m_session.isEmpty()) {
+        QJsonObject msg;
+        msg["type"] = QStringLiteral("STOP");
+        msg["sessionId"] = m_session;
+        request(Receiver, NsReceiver, msg);
+        m_socket->flush();
+        m_socket->waitForBytesWritten(300);
+    }
+    drop(false);
+}
+
+void NestCast::drop(bool report)
+{
+    const State was = m_state;
+    const qreal pos = position();
+    const bool played = playing();
+    m_state = Off;
+    m_beat.stop();
+    m_retry.stop();
+    m_giveUp.stop();
+    if (m_socket) {
+        m_socket->disconnect(this);
+        m_socket->disconnectFromHost();
+        m_socket->deleteLater();
+        m_socket = nullptr;
+    }
+    m_server.stop();
+    m_session.clear();
+    m_transport.clear();
+    m_mediaSession = -1;
+    m_loadRequest = 0;
+    m_statusRequest = 0;
+    m_pauseLoaded = false;
+    setPlaying(false);
+    setPath(QString());
+    if (was == Off)
+        return;
+    emit stateChanged();
+    if (report) {
+        if (was == Connecting)
+            emit connectFailed();
+        else
+            emit lost(pos, played);
+    }
+}
+
+void NestCast::beat()
+{
+    if (m_heard.isValid() && m_heard.elapsed() > 16000) {
+        if (m_socket)
+            m_socket->abort();
+        socketGone();
+        return;
+    }
+    QJsonObject ping;
+    ping["type"] = QStringLiteral("PING");
+    send(Receiver, NsHeartbeat, ping);
+}
+
+// ---------------------------------------------------------------- berichten
+
+void NestCast::send(const QString &to, const char *ns, QJsonObject msg)
+{
+    if (!m_socket || !m_socket->isEncrypted())
+        return;
+    QByteArray body("\x08\x00", 2);     // protocolversie 0
+    putString(body, 2, Sender);
+    putString(body, 3, to.toUtf8());
+    putString(body, 4, ns);
+    body.append("\x28\x00", 2);         // inhoud is tekst
+    putString(body, 6, QJsonDocument(msg).toJson(QJsonDocument::Compact));
+    uchar size[4];
+    qToBigEndian(quint32(body.size()), size);
+    m_socket->write(reinterpret_cast<const char *>(size), 4);
+    m_socket->write(body);
+}
+
+int NestCast::request(const QString &to, const char *ns, QJsonObject msg)
+{
+    msg["requestId"] = ++m_requestId;
+    send(to, ns, msg);
+    return m_requestId;
+}
+
+void NestCast::readMessages()
+{
+    m_heard.start();
+    m_buffer += m_socket->readAll();
+    while (m_socket && m_buffer.size() >= 4) {
+        const quint32 size = qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(m_buffer.constData()));
+        if (size > MaxMessage) {
+            m_socket->abort();
+            return;
+        }
+        if (quint32(m_buffer.size()) < size + 4)
+            return;
+        const QByteArray body = m_buffer.mid(4, int(size));
+        m_buffer.remove(0, int(size) + 4);
+        QString from, ns;
+        QByteArray text;
+        if (decode(body, from, ns, text))
+            handle(from, ns, QJsonDocument::fromJson(text).object());
+    }
+}
+
+void NestCast::handle(const QString &from, const QString &ns, const QJsonObject &msg)
+{
+    const QString type = msg["type"].toString();
+    if (ns == NsHeartbeat) {
+        if (type == "PING") {
+            QJsonObject pong;
+            pong["type"] = QStringLiteral("PONG");
+            send(from, NsHeartbeat, pong);
+        }
+    } else if (ns == NsConnection) {
+        if (type == "CLOSE" && !m_transport.isEmpty() && from == m_transport)
+            drop(true);
+    } else if (ns == NsReceiver) {
+        if (type == "RECEIVER_STATUS")
+            handleReceiver(msg["status"].toObject());
+        else if (type == "LAUNCH_ERROR")
+            drop(true);
+    } else if (ns == NsMedia && from == m_transport) {
+        handleMedia(msg);
+    }
+}
+
+void NestCast::handleReceiver(const QJsonObject &status)
+{
+    const QJsonObject volume = status["volume"].toObject();
+    if (volume.contains("level") && !qFuzzyCompare(1 + m_volume, 1 + volume["level"].toDouble())) {
+        m_volume = volume["level"].toDouble();
+        emit volumeChanged();
+    }
+
+    QJsonObject app;
+    const QJsonArray apps = status["applications"].toArray();
+    for (const QJsonValue &v : apps) {
+        if (v.toObject()["appId"].toString() == PlayerApp)
+            app = v.toObject();
+    }
+    const QString session = app["sessionId"].toString();
+    if (!m_session.isEmpty() && session != m_session) {
+        drop(true);                     // gestopt, of iemand anders gebruikt de speaker
+        return;
+    }
+    if (session.isEmpty() || !m_transport.isEmpty())
+        return;
+
+    m_session = session;
+    m_transport = app["transportId"].toString();
+    QJsonObject hello;
+    hello["type"] = QStringLiteral("CONNECT");
+    send(m_transport, NsConnection, hello);
+    m_retries = 0;
+    m_giveUp.stop();
+    if (m_state == Connecting) {
+        m_state = Ready;
+        emit stateChanged();
+        emit ready();
+    } else if (m_loadRequest) {         // nummer was nog onderweg toen de wifi wegviel
+        sendLoad(m_position);
+    } else {
+        QJsonObject ask;
+        ask["type"] = QStringLiteral("GET_STATUS");
+        m_statusRequest = request(m_transport, NsMedia, ask);
+    }
+}
+
+void NestCast::handleMedia(const QJsonObject &msg)
+{
+    const QString type = msg["type"].toString();
+    const int answer = msg["requestId"].toInt();
+    if (type == "LOAD_FAILED" || type == "INVALID_REQUEST" || type == "LOAD_CANCELLED") {
+        if (answer && answer == m_loadRequest) {
+            m_loadRequest = 0;
+            setPlaying(false);
+            emit loadFailed();
+        }
+        return;
+    }
+    if (type != "MEDIA_STATUS")
+        return;
+
+    const QJsonArray list = msg["status"].toArray();
+    if (list.isEmpty()) {
+        // Terug na een storing en er speelt niets meer: het nummer is intussen afgelopen
+        if (answer && answer == m_statusRequest) {
+            m_statusRequest = 0;
+            m_mediaSession = -1;
+            const bool was = playing();
+            setPlaying(false, was);
+            if (was) {
+                setPosition(0);
+                emit finished();
+            }
+        }
+        return;
+    }
+    const QJsonObject st = list.first().toObject();
+    const int id = st["mediaSessionId"].toInt(-1);
+    if (answer && answer == m_loadRequest) {
+        m_loadRequest = 0;
+        m_mediaSession = id;
+        if (m_pauseLoaded)
+            mediaCommand("PAUSE");
+        m_pauseLoaded = false;
+    }
+    // Meldingen over het vorige nummer overslaan
+    if (m_loadRequest || id != m_mediaSession)
+        return;
+
+    const QString state = st["playerState"].toString();
+    if (state == "IDLE") {
+        const QString reason = st["idleReason"].toString();
+        if (reason.isEmpty())
+            return;                     // net begonnen met laden
+        m_mediaSession = -1;
+        if (reason == "FINISHED") {
+            setPlaying(false, true);    // het volgende nummer komt er meteen achteraan
+            setPosition(0);
+            emit finished();
+        } else {
+            setPlaying(false);
+            if (reason == "ERROR")
+                emit loadFailed();
+        }
+        return;
+    }
+    if (st.contains("currentTime"))
+        setPosition(st["currentTime"].toDouble() * 1000);
+    if (state == "PLAYING" || state == "PAUSED") {
+        setPlaying(state == "PLAYING");
+    } else if (state == "BUFFERING") {
+        // Positie staat stil tijdens het laden; blijft tellen als "bezig met spelen"
+        setPlaying(false, !m_pauseLoaded);
+    }
+}
+
+// ---------------------------------------------------------------- bediening
+
+void NestCast::load(const QString &path, const QVariantMap &info, const QString &coverUrl, qreal startMs)
+{
+    if (m_state != Ready)
+        return;
+    m_info = info;
+    m_cover = QUrl(coverUrl).toLocalFile();
+    setPlaying(false);
+    setPath(path);
+    setPosition(startMs);
+    sendLoad(startMs);
+}
+
+void NestCast::sendLoad(qreal startMs)
+{
+    m_mediaSession = -1;
+    m_pauseLoaded = false;
+    setPlaying(false, true);
+    if (m_transport.isEmpty()) {        // verbinding is even weg; gaat mee zodra hij terug is
+        m_loadRequest = -1;
+        return;
+    }
+    const QString base = QStringLiteral("http://%1:%2").arg(m_socket->localAddress().toString()).arg(m_server.port());
+    const QString track = m_server.offer(m_path);
+    if (track.isEmpty()) {
+        m_loadRequest = 0;
+        setPlaying(false);
+        QTimer::singleShot(0, this, &NestCast::loadFailed);
+        return;
+    }
+    QJsonObject meta;
+    meta["metadataType"] = 3;
+    meta["title"] = m_info.value("title").toString();
+    meta["artist"] = m_info.value("artist").toString();
+    meta["albumName"] = m_info.value("album").toString();
+    const QString cover = m_server.offer(m_cover);
+    if (!cover.isEmpty()) {
+        QJsonObject image;
+        image["url"] = base + cover;
+        meta["images"] = QJsonArray() << image;
+    }
+    QJsonObject media;
+    media["contentId"] = base + track;
+    media["contentType"] = CastServer::mimeType(m_path);
+    media["streamType"] = QStringLiteral("BUFFERED");
+    media["metadata"] = meta;
+    QJsonObject msg;
+    msg["type"] = QStringLiteral("LOAD");
+    msg["media"] = media;
+    msg["autoplay"] = true;
+    msg["currentTime"] = startMs / 1000.0;
+    msg["sessionId"] = m_session;
+    m_loadRequest = request(m_transport, NsMedia, msg);
+}
+
+void NestCast::mediaCommand(const char *type, QJsonObject extra)
+{
+    if (m_mediaSession < 0 || m_transport.isEmpty())
+        return;
+    extra["type"] = QString::fromLatin1(type);
+    extra["mediaSessionId"] = m_mediaSession;
+    request(m_transport, NsMedia, extra);
+}
+
+void NestCast::play()
+{
+    if (m_state != Ready || m_path.isEmpty())
+        return;
+    if (m_loadRequest) {
+        m_pauseLoaded = false;
+        setPlaying(false, true);
+        return;
+    }
+    if (m_mediaSession < 0)             // op de speaker gestopt: opnieuw aanbieden
+        sendLoad(m_position);
+    else
+        mediaCommand("PLAY");
+}
+
+void NestCast::pause()
+{
+    if (m_loadRequest) {
+        m_pauseLoaded = true;
+        setPlaying(false);
+    } else if (m_mediaSession < 0) {
+        setPlaying(false);
+    } else {
+        mediaCommand("PAUSE");
+    }
+}
+
+void NestCast::stopMedia()
+{
+    mediaCommand("STOP");
+    m_mediaSession = -1;
+    m_loadRequest = 0;
+    setPlaying(false);
+    setPosition(0);
+    setPath(QString());
+}
+
+void NestCast::seek(qreal ms)
+{
+    if (m_mediaSession < 0) {
+        setPosition(ms);
+        return;
+    }
+    QJsonObject extra;
+    extra["currentTime"] = ms / 1000.0;
+    mediaCommand("SEEK", extra);
+    setPosition(ms);
+}
+
+void NestCast::changeVolume(int percent)
+{
+    if (m_state != Ready)
+        return;
+    m_volume = qBound(0.0, m_volume + percent / 100.0, 1.0);
+    emit volumeChanged();
+    QJsonObject volume;
+    volume["level"] = m_volume;
+    QJsonObject msg;
+    msg["type"] = QStringLiteral("SET_VOLUME");
+    msg["volume"] = volume;
+    request(Receiver, NsReceiver, msg);
+}

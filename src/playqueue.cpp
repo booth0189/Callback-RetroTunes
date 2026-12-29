@@ -2,7 +2,9 @@
 #include "library.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QSettings>
+#include <QStandardPaths>
 #include <algorithm>
 #include <random>
 
@@ -12,6 +14,15 @@ std::mt19937 &rng()
     static std::mt19937 gen(uint32_t(QDateTime::currentMSecsSinceEpoch() & 0xffffffff));
     return gen;
 }
+}
+
+// De standaardplek van QSettings (~/.config/org.retrotunes/) ligt buiten de sandbox;
+// wat daar wordt opgeslagen is na het afsluiten weg. Deze map blijft wel bewaard.
+static QString settingsFile()
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir().mkpath(dir);
+    return dir + "/queue.ini";
 }
 
 PlayQueue::PlayQueue(Library *library, QObject *parent)
@@ -235,13 +246,13 @@ QVariantList PlayQueue::items() const
 void PlayQueue::savePosition(qint64 ms)
 {
     m_savedPosition = ms;
-    QSettings s;
+    QSettings s(settingsFile(), QSettings::IniFormat);
     s.setValue("queue/positionMs", ms);
 }
 
 void PlayQueue::save()
 {
-    QSettings s;
+    QSettings s(settingsFile(), QSettings::IniFormat);
     s.setValue("queue/items", m_items);
     s.setValue("queue/original", m_original);
     s.setValue("queue/pos", m_pos);
@@ -252,7 +263,7 @@ void PlayQueue::save()
 
 void PlayQueue::load()
 {
-    QSettings s;
+    QSettings s(settingsFile(), QSettings::IniFormat);
     m_items = s.value("queue/items").toStringList();
     m_original = s.value("queue/original").toStringList();
     if (m_original.size() != m_items.size())

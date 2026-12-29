@@ -7,9 +7,14 @@ import "../i18n"
 QtObject {
     id: player
 
-    readonly property bool isPlaying: media.playbackState === MediaPlayer.PlayingState
+    // Speelt de muziek op een Nest (of andere Cast-speaker), dan staat 'media' stil
+    // en gaat alles via 'cast' uit C++.
+    readonly property bool casting: cast.connected
+    readonly property bool castHere: casting && cast.path !== "" && cast.path === queue.currentPath
+    readonly property bool isPlaying: casting ? cast.playing : media.playbackState === MediaPlayer.PlayingState
     readonly property bool hasTrack: queue.count > 0 && queue.currentPath !== ""
-    readonly property real position: media.position
+    readonly property real position: castHere ? cast.position
+                                     : casting || (pendingSeek > 0 && !isPlaying) ? pendingSeek : media.position
     readonly property real duration: media.duration > 0 ? media.duration : currentInfo.duration || 0
     readonly property var currentInfo: queue.currentPath !== "" ? infoFor(queue.currentPath, library.english) : ({})
 
@@ -90,16 +95,14 @@ QtObject {
                 seek(player.pendingSeek)
                 player.pendingSeek = 0
             }
-            if (playbackState !== MediaPlayer.PlayingState)
+            if (playbackState !== MediaPlayer.PlayingState && !player.casting)
                 queue.savePosition(position)
         }
-        onPositionChanged: {
-            if (duration > 0 && position > duration / 2 && player.countedPath !== queue.currentPath) {
-                player.countedPath = queue.currentPath
-                library.markPlayed(queue.currentPath)
-            }
-        }
+        onPositionChanged: player.countPlayed()
         onError: {
+            // De speaker speelt het misschien wel; die meldt het zelf als het niet lukt
+            if (player.casting)
+                return
             player.notify(Lang.t("Kan niet afspelen: ", "Cannot play: ") + (player.currentInfo.title || Lang.t("onbekend", "unknown")))
             player.errorStreak += 1
             if (player.errorStreak < queue.count)
@@ -107,12 +110,122 @@ QtObject {
         }
     }
 
+    function countPlayed() {
+        if (isPlaying && duration > 0 && position > duration / 2 && countedPath !== queue.currentPath) {
+            countedPath = queue.currentPath
+            library.markPlayed(queue.currentPath)
+        }
+    }
+
+    // ------------------------------------------------- Nest of andere speaker
+
+    property bool resumeOnCast: false
+
+    // id "" = deze telefoon
+    function playOn(id) {
+        if (id === "") {
+            if (!casting && !cast.connecting)
+                return
+            var resume = casting && isPlaying
+            if (casting)
+                pendingSeek = Math.max(1, position)
+            cast.leave()
+            if (resume)
+                media.play()
+            notify(Lang.t("Speelt op de telefoon", "Playing on the phone"))
+            return
+        }
+        if (id === cast.deviceId)
+            return
+        // Van speaker naar speaker: daar verder waar het was
+        resumeOnCast = isPlaying
+        if (casting)
+            pendingSeek = Math.max(1, position)
+        cast.connectTo(id)
+    }
+
+    // Laat het huidige nummer horen op de telefoon of de speaker.
+    // fresh: vanaf het begin (of pendingSeek) in plaats van verder na pauze
+    function startOutput(fresh) {
+        if (!casting) {
+            media.play()
+            return
+        }
+        leaveRadio()
+        if (fresh || !castHere) {
+            var from = pendingSeek
+            pendingSeek = 0
+            cast.load(queue.currentPath, currentInfo, library.exportCover(queue.currentPath), from)
+        } else {
+            cast.play()
+        }
+    }
+
+    function stopOutput() {
+        changing = false
+        media.stop()
+        if (casting)
+            cast.stopMedia()
+    }
+
+    property Connections castEvents: Connections {
+        target: cast
+        onReady: {
+            var was = player.media.playbackState === MediaPlayer.PlayingState
+            if (was || player.media.playbackState === MediaPlayer.PausedState && player.pendingSeek === 0)
+                player.pendingSeek = player.media.position
+            player.media.pause()
+            player.errorStreak = 0
+            player.notify(Lang.t("Speelt op ", "Playing on ") + cast.deviceName)
+            if ((was || player.resumeOnCast) && player.hasTrack && !player.radioMode)
+                player.startOutput(true)
+            player.resumeOnCast = false
+        }
+        onConnectFailed: {
+            player.resumeOnCast = false
+            player.notify(Lang.t("Verbinden met de speaker lukt niet", "Cannot connect to the speaker"))
+        }
+        onLost: {
+            // Niet ineens hard op de telefoon verder: wachten tot er op play wordt gedrukt
+            player.changing = false
+            player.pendingSeek = Math.max(1, positionMs)
+            queue.savePosition(positionMs)
+            player.notify(Lang.t("Speaker gestopt. Je bent terug op de telefoon", "Speaker stopped. You are back on the phone"))
+        }
+        onFinished: {
+            player.errorStreak = 0
+            player.beginChange()
+            player.advanceTimer.restart()
+        }
+        onLoadFailed: {
+            player.errorStreak += 1
+            if (player.errorStreak < Math.min(3, queue.count)) {
+                player.notify(Lang.t("Speaker kan niet afspelen: ", "Speaker cannot play: ") + (player.currentInfo.title || ""))
+                player.skipTimer.restart()
+            } else {
+                player.errorStreak = 0
+                player.changing = false
+                player.notify(Lang.t("De speaker kan de muziek niet ophalen. Zitten ze op dezelfde wifi?",
+                                     "The speaker cannot fetch the music. Are they on the same Wi-Fi?"))
+            }
+        }
+        onPositionChanged: if (player.castHere) player.countPlayed()
+        onPlayingChanged: if (!cast.playing && player.castHere) queue.savePosition(cast.position)
+    }
+
+    // Lang op pauze: speaker loslaten, anders blijft de telefoon er wakker voor
+    property Timer castIdleTimer: Timer {
+        interval: 600000
+        running: player.casting && !player.playingSteady
+        onTriggered: player.playOn("")
+    }
+
     property Timer skipTimer: Timer {
         interval: 800
         onTriggered: {
             if (queue.next(true)) {
                 player.beginChange()
-                player.media.play()
+                player.startOutput(true)
             }
         }
     }
@@ -121,7 +234,7 @@ QtObject {
         interval: 5000
         repeat: true
         running: player.isPlaying
-        onTriggered: queue.savePosition(player.media.position)
+        onTriggered: queue.savePosition(player.position)
     }
 
     property Timer sleepTimer: Timer {
@@ -160,7 +273,7 @@ QtObject {
         leaveRadio()
         pendingSeek = 0
         queue.play(paths, index === undefined ? 0 : index, shuffle === true)
-        media.play()
+        startOutput(true)
     }
 
     function shuffleAll() {
@@ -182,12 +295,15 @@ QtObject {
             return
         }
         leaveRadio()
-        media.play()
+        startOutput(false)
     }
 
     function pause() {
         changing = false
+        skipTimer.stop()
         media.pause()
+        if (casting)
+            cast.pause()
     }
 
     function toggle() {
@@ -203,7 +319,7 @@ QtObject {
         if (queue.next(false)) {
             if (wasPlaying) {
                 beginChange()
-                media.play()
+                startOutput(true)
             }
         } else {
             notify(Lang.t("Einde van de lijst", "End of the list"))
@@ -212,48 +328,55 @@ QtObject {
 
     function previous() {
         var wasPlaying = playingSteady
-        pendingSeek = 0
-        if (media.position > 3000) {
-            media.seek(0)
+        if (position > 3000) {
+            seekTo(0)
             return
         }
+        pendingSeek = 0
         if (queue.previous()) {
             if (wasPlaying) {
                 beginChange()
-                media.play()
+                startOutput(true)
             }
         } else {
-            media.seek(0)
+            seekTo(0)
         }
     }
 
     function seekBy(ms) {
         if (!hasTrack)
             return
-        var target = Math.max(0, media.position + ms)
+        var target = Math.max(0, position + ms)
         if (duration > 0)
             target = Math.min(target, duration - 500)
-        media.seek(target)
+        seekTo(target)
     }
 
     function seekTo(ms) {
-        if (hasTrack)
-            media.seek(Math.max(0, ms))
+        if (!hasTrack)
+            return
+        ms = Math.max(0, ms)
+        if (castHere)
+            cast.seek(ms)
+        else if (casting || pendingSeek > 0 && !isPlaying)
+            pendingSeek = ms
+        else
+            media.seek(ms)
     }
 
     function trackEnded() {
         if (queue.repeatMode === 2) {
-            media.seek(0)
-            media.play()
+            if (!casting)
+                media.seek(0)
+            startOutput(true)
             return
         }
         if (queue.next(true)) {
-            media.play()
+            startOutput(true)
         } else {
             // Einde van de wachtrij: terug naar het eerste nummer, gestopt
-            changing = false
             queue.jumpTo(0)
-            media.stop()
+            stopOutput()
         }
     }
 
@@ -269,6 +392,10 @@ QtObject {
 
     function repeatText() {
         return queue.repeatMode === 1 ? Lang.t("alles", "all") : (queue.repeatMode === 2 ? Lang.t("één nummer", "one song") : Lang.t("uit", "off"))
+    }
+
+    function outputName() {
+        return casting || cast.connecting ? cast.deviceName : Lang.t("Deze telefoon", "This phone")
     }
 
     function cycleSleep() {

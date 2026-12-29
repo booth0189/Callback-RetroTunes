@@ -48,8 +48,13 @@ ApplicationWindow {
         source: Qt.resolvedUrl("components/MprisBridge.qml")
     }
 
+    // Muziek op een Nest: de telefoon levert het nummer, dus die moet wakker blijven
+    Loader {
+        source: Qt.resolvedUrl("components/CastAwake.qml")
+    }
+
     // Buitenscherm van de 8020: hoes en nummer tonen tijdens het afspelen
     OuterControl { }
 
-    Component.onDestruction: queue.savePosition(Player.media.position)
+    Component.onDestruction: queue.savePosition(Player.position)
 }

@@ -7,6 +7,7 @@ import "../i18n"
 //   OK / 5        : afspelen / pauze   (OK lang = opties)
 //   links/rechts  : vorige / volgende  (ook 4 / 6)
 //   omhoog/omlaag : 10 s vooruit / terug (ook 3 / 1)
+//   Op een Nest: omhoog/omlaag = volume van de speaker, 1 / 3 blijven spoelen
 //   * shuffle, # herhalen, Menu = opties, Terug = terug
 RetroPage {
     id: page
@@ -33,6 +34,11 @@ RetroPage {
         hints.y - 2 * Retro.margin - 5 * content.spacing
         - statusRow.height - albumText.height - progress.height - times.height - buttons.height
         - (Retro.cassette ? 0 : titleText.height + artistText.height + 2 * content.spacing))
+
+    function castVolume(step) {
+        cast.changeVolume(step)
+        Player.notify("Volume: " + cast.volume + "%")
+    }
 
     function openOptions() {
         if (!Player.hasTrack)
@@ -63,9 +69,9 @@ RetroPage {
             } else if (k === Qt.Key_Right) {
                 Player.next()
             } else if (k === Qt.Key_Up || k === Qt.Key_2) {
-                Player.seekBy(10000)
+                if (Player.casting) page.castVolume(5); else Player.seekBy(10000)
             } else if (k === Qt.Key_Down || k === Qt.Key_8) {
-                Player.seekBy(-10000)
+                if (Player.casting) page.castVolume(-5); else Player.seekBy(-10000)
             } else if (k === Qt.Key_Escape || k === Qt.Key_Backspace) {
                 // Qt.Key_Back handelt Sailfish zelf af, zie RetroList.qml
                 if (!event.isAutoRepeat)
@@ -102,12 +108,22 @@ RetroPage {
             width: parent.width
             height: Retro.fontSmall * 1.4
             Text {
+                anchors { left: queueText.right; right: modeText.left; leftMargin: Retro.margin; rightMargin: Retro.margin }
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                font { family: Retro.fontFamily; pixelSize: Retro.fontSmall; bold: true }
+                color: Retro.fg
+                text: Player.casting ? "♪ " + cast.deviceName : ""
+            }
+            Text {
+                id: queueText
                 anchors.left: parent.left
                 font { family: Retro.fontFamily; pixelSize: Retro.fontSmall }
                 color: Retro.dim
                 text: queue.count > 0 ? (queue.currentIndex + 1) + Lang.t(" van ", " of ") + queue.count : ""
             }
             Text {
+                id: modeText
                 anchors.right: parent.right
                 font { family: Retro.fontFamily; pixelSize: Retro.fontSmall; bold: true }
                 color: Retro.fg
@@ -346,7 +362,8 @@ RetroPage {
         height: visible ? implicitHeight : 0
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Retro.margin }
         Repeater {
-            model: [Lang.t("OK pauze · ◀▶ vorige/volgende · ▲▼ spoelen", "OK pause · ◀▶ previous/next · ▲▼ seek"),
+            model: [Player.casting ? Lang.t("OK pauze · ◀▶ vorige/volgende · ▲▼ volume", "OK pause · ◀▶ previous/next · ▲▼ volume")
+                                   : Lang.t("OK pauze · ◀▶ vorige/volgende · ▲▼ spoelen", "OK pause · ◀▶ previous/next · ▲▼ seek"),
                     Lang.t("* shuffle · # herhalen · OK lang = opties", "* shuffle · # repeat · hold OK = options")]
             Text {
                 width: hints.width
