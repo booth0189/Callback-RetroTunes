@@ -74,6 +74,7 @@
   .dial span { position:absolute; top:20px; transform:translateX(-50%); }
   .dial u { position:absolute; bottom:2px; width:4px; height:4px; margin-left:-2px; background:var(--fg); }
   .dial em { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--fg); }
+  .full canvas.art { width:132px; margin:0 auto; border:2px solid var(--fg); padding:3px; image-rendering:pixelated; }
   table { border-collapse:collapse; width:100%; }
   td { border-bottom:1px solid var(--dim); padding:7px 8px; vertical-align:top; }
   td:first-child { color:var(--fg); font-weight:bold; white-space:nowrap; }
@@ -145,13 +146,29 @@
           <div class="split"><span>3/12</span><span class="device">Playing on: Phone ▾</span><b>⇄ ↻</b></div>
           <canvas id="screenTape" width="570" height="354" role="img" aria-label="Cassette on the player screen"></canvas>
           <div class="split" style="justify-content:center">Neon Highway · 1986</div>
-          <div class="blocks" id="bar"></div>
+          <div class="blocks"></div>
           <div class="split"><b>1:32</b><b>-2:41</b></div>
           <div class="keys"><span>|◀◀</span><span>II</span><span>▶▶|</span></div>
           <div class="hints">OK pause · ◀▶ previous/next · ▲▼ seek<br>9 device · * shuffle · # repeat · hold OK = options</div>
         </div>
       </div>
-      <figcaption class="small">The player</figcaption>
+      <figcaption class="small">Player with cassette</figcaption>
+    </figure>
+    <figure>
+      <div class="screen full">
+        <div class="bar"><span>▶</span><span>Now playing</span><span>21:14</span></div>
+        <div class="body">
+          <div class="split"><span>3/12</span><span class="device">Playing on: Phone ▾</span><b>⇄ ↻</b></div>
+          <canvas class="art" width="32" height="32" data-cover="0" role="img" aria-label="Album cover on the player screen"></canvas>
+          <div class="center"><b>Night Drive</b><br>The Pixels</div>
+          <div class="split" style="justify-content:center">Neon Highway</div>
+          <div class="blocks"></div>
+          <div class="split"><b>1:32</b><b>-2:41</b></div>
+          <div class="keys"><span>|◀◀</span><span>II</span><span>▶▶|</span></div>
+          <div class="hints">OK pause · ◀▶ previous/next · ▲▼ seek<br>9 device · * shuffle · # repeat · hold OK = options</div>
+        </div>
+      </div>
+      <figcaption class="small">Player with album cover</figcaption>
     </figure>
     <figure>
       <div class="screen full">
@@ -258,11 +275,13 @@
   });
   document.querySelectorAll("canvas[data-cover]").forEach(function (c) { paint(c, +c.dataset.cover); });
 
-  for (var i = 0; i < 24; i++) {
-    var block = document.createElement("i");
-    if (i < 9) block.className = "on";
-    document.getElementById("bar").appendChild(block);
-  }
+  document.querySelectorAll(".blocks").forEach(function (bar) {
+    for (var i = 0; i < 24; i++) {
+      var block = document.createElement("i");
+      if (i < 9) block.className = "on";
+      bar.appendChild(block);
+    }
+  });
   (function () {
     var dial = document.getElementById("dial");
     function at(mhz) { return (4 + (mhz - 87.5) / 20.5 * 92) + "%"; }
