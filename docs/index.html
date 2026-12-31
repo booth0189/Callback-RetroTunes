@@ -74,14 +74,6 @@
   .dial span { position:absolute; top:20px; transform:translateX(-50%); }
   .dial u { position:absolute; bottom:2px; width:4px; height:4px; margin-left:-2px; background:var(--fg); }
   .dial em { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--fg); }
-  .deck { overflow:hidden; max-width:560px; margin:0 auto 16px; }
-  .deck #tape { margin:0; transition:transform .35s ease-in, opacity .35s ease-in; }
-  .deck #tape.out { transform:translateY(-105%); opacity:0; }
-  .shelf { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:14px; }
-  .shelf button { padding:3px; line-height:0; border-color:var(--dim); }
-  .shelf button[aria-pressed=true] { background:var(--fg); border-color:var(--fg); }
-  .shelf canvas { width:48px; height:48px; image-rendering:pixelated; }
-  @media (prefers-reduced-motion:reduce) { .deck #tape { transition:none; } }
   table { border-collapse:collapse; width:100%; }
   td { border-bottom:1px solid var(--dim); padding:7px 8px; vertical-align:top; }
   td:first-child { color:var(--fg); font-weight:bold; white-space:nowrap; }
@@ -105,9 +97,7 @@
 
   <h2>Press play</h2>
   <div class="player">
-    <div class="deck">
-      <canvas id="tape" width="1140" height="708" role="img" aria-label="Animated cassette"></canvas>
-    </div>
+    <canvas id="tape" width="1140" height="708" role="img" aria-label="Animated cassette"></canvas>
     <div class="row">
       <button id="prev">4 ◀◀</button>
       <button id="play" aria-pressed="false">5 ▶</button>
@@ -119,8 +109,7 @@
       <button data-t="green" aria-pressed="false">Green</button>
       <button data-t="lcd" aria-pressed="false">LCD</button>
     </div>
-    <div class="shelf" id="shelf" aria-label="Pick a tape"></div>
-    <p class="small" style="text-align:center">Pick a cover to swap the tape. Keys 4, 5 and 6 on your keyboard work too. No sound, just the tape.</p>
+    <p class="small" style="text-align:center">Keys 4, 5 and 6 on your keyboard work too. No sound, just the tape.</p>
   </div>
 
   <h2>What it does</h2>
@@ -206,10 +195,7 @@
 
 <script src="cassette.js"></script>
 <script>
-  // One song per made-up album, in the same order as the albums below.
-  var songs = [["Night Drive", "The Pixels"], ["Rewind Me (Extended Cassette Version)", "Datasette"], ["Green Phosphor", "Mono Mode"],
-               ["Lunar Lander", "Orbit 64"], ["Sandcastles", "Sea Sprites"], ["High Score", "8 Bit Alps"],
-               ["Player Two", "Joyport"], ["Your Move", "Raster"], ["Puddle Jumping", "SID & Nancy"]];
+  var songs = [["Night Drive", "The Pixels"], ["Rewind Me (Extended Cassette Version)", "Datasette"], ["Green Phosphor", "Mono Mode"]];
   var n = 0, progress = 0.25, angleL = 0, angleR = 0, scroll = 0, playing = false, last = 0;
   var canvas = document.getElementById("tape"), ctx = canvas.getContext("2d");
   var playButton = document.getElementById("play");
@@ -262,7 +248,7 @@
     }
   }
   function cover(i) { var c = document.createElement("canvas"); c.width = c.height = 32; paint(c, i); return c; }
-  var covers = songs.map(function (song, i) { return cover(i); });
+  var covers = [cover(0), cover(1), cover(2)];
 
   albums.forEach(function (album, i) {
     var f = document.createElement("figure");
@@ -319,32 +305,7 @@
     playButton.setAttribute("aria-pressed", playing);
     if (playing) { last = performance.now(); requestAnimationFrame(tick); }
   }
-  // Swapping: the old tape slides out of the deck, then the new one drops in.
-  var wanted = 0, swapping = false;
-  function markShelf() {
-    document.querySelectorAll("#shelf button").forEach(function (b, i) { b.setAttribute("aria-pressed", i === wanted); });
-  }
-  function load(i) {
-    wanted = i; markShelf();
-    if (swapping || i === n) return;
-    swapping = true;
-    canvas.classList.add("out");
-    setTimeout(function () {
-      n = wanted; progress = 0; scroll = 0; draw();
-      canvas.classList.remove("out");
-      swapping = false;
-    }, 380);
-  }
-  function skip(step) { load((wanted + step + songs.length) % songs.length); }
-  songs.forEach(function (song, i) {
-    var button = document.createElement("button");
-    button.setAttribute("aria-label", "Tape: " + song[0] + " by " + song[1]);
-    button.title = song[0] + " · " + song[1];
-    button.appendChild(cover(i));
-    button.onclick = function () { load(i); };
-    document.getElementById("shelf").appendChild(button);
-  });
-  markShelf();
+  function skip(step) { n = (n + step + songs.length) % songs.length; progress = 0; scroll = 0; draw(); }
 
   playButton.onclick = toggle;
   document.getElementById("prev").onclick = function () { skip(-1); };
