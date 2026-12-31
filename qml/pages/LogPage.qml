@@ -16,6 +16,8 @@ RetroPage {
         case "leave": return Lang.t("Terug naar telefoon", "Back to the phone")
         case "lost": return Lang.t("Speaker kwijt", "Speaker lost")
         case "socket": return Lang.t("Verbinding valt weg", "Connection dropped")
+        case "relaunch": return Lang.t("Speaker opnieuw gestart", "Speaker started again")
+        case "slept": return Lang.t("Telefoon heeft geslapen", "Phone was asleep")
         case "back": return Lang.t("Verbinding terug", "Connection is back")
         case "speakerpause": return Lang.t("Speaker pauzeert zelf", "Speaker paused itself")
         case "buffering": return Lang.t("Speaker wacht op muziek", "Speaker waits for music")

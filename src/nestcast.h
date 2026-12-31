@@ -75,7 +75,8 @@ private:
     enum State { Off, Connecting, Ready };
 
     void openSocket();
-    void socketGone();
+    void socketGone(const QString &why = QString());
+    void followDevice();
     void drop(bool report);
     void readMessages();
     void handle(const QString &from, const QString &ns, const QJsonObject &msg);
@@ -122,6 +123,11 @@ private:
     int m_reloads = 0;
     bool m_askedPause = false;
     bool m_cut = false;                 // verbinding viel weg, nog niet terug
+    qreal m_cutPosition = 0;
+    qint64 m_cutAt = 0;
+    qint64 m_lastBeat = 0;
+    int m_relaunches = 0;               // zo vaak is de speler voor dit nummer herstart
+    bool m_pauseBack = false;           // pauze zodra de verbinding terug is
     bool m_pauseLoaded = false;         // pauze gevraagd tijdens het laden
     qreal m_position = 0;
     QElapsedTimer m_since;              // sinds m_position gemeten is
