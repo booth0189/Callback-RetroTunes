@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetroTunes for the Callback 8020</title>
+<meta name="description" content="A retro music player for the Commodore Callback 8020: spinning cassette, FM radio and four retro themes.">
+<link rel="icon" href="icon.png">
+<style>
+  /* The page is always black; a theme sets the text colour and the colours of the phone screens. */
+  :root { --bg:#000; --fg:#a5a0ff; --dim:#7c74d8; --text:#a5a0ff; --screen:#352879; }
+  body[data-theme=amber] { --fg:#ffb000; --dim:#b57f00; --text:#ffb000; --screen:#140c00; }
+  body[data-theme=green] { --fg:#33ff66; --dim:#22b047; --text:#33ff66; --screen:#021404; }
+  body[data-theme=lcd]   { --fg:#b6c39a; --dim:#8b9874; --text:#b6c39a; --screen:#b6c39a; }
+  body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:10;
+    background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.35) 2px 3px); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 ui-monospace,Menlo,Consolas,monospace; }
+  main { max-width:860px; margin:0 auto; padding:24px 20px 60px; }
+  a { color:var(--fg); }
+  h1 { font-size:clamp(44px,11vw,88px); line-height:1; margin:40px 0 0; color:var(--fg); letter-spacing:-.03em; }
+  h2 { color:var(--fg); margin:64px 0 16px; font-size:26px; }
+  h3 { color:var(--fg); margin:0 0 6px; font-size:18px; }
+  .stripes { height:30px; margin:16px 0; background:linear-gradient(#3f9a94 0 16.6%,#79b49a 0 33.3%,#f2c14e 0 50%,#f39237 0 66.6%,#e8613a 0 83.3%,#d9443c 0); }
+  .lead { font-size:21px; max-width:36em; }
+  .button, button { font:bold 16px ui-monospace,Menlo,monospace; border:2px solid var(--fg); background:transparent; color:var(--fg); padding:10px 18px; cursor:pointer; text-decoration:none; display:inline-block; }
+  .button.main, button[aria-pressed=true] { background:var(--fg); color:var(--bg); }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .small { font-size:14px; color:var(--dim); }
+  #tape { display:block; width:100%; max-width:560px; height:auto; margin:0 auto 16px; }
+  .player .row { justify-content:center; margin-top:10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; }
+  .card { border:2px solid var(--dim); padding:16px; }
+  .card p { margin:0; }
+  .screens { display:flex; flex-wrap:wrap; gap:24px; justify-content:center; align-items:flex-end; }
+  figure { margin:0; text-align:center; }
+  figcaption { margin-top:8px; }
+  .screen { width:240px; height:320px; border:8px solid #111; border-radius:12px; background:var(--screen); color:var(--fg); font-size:13px; text-align:left; overflow:hidden; }
+  .screen .title { text-align:center; font-weight:bold; padding:6px; border-bottom:2px solid var(--fg); }
+  .screen ul { list-style:none; margin:0; padding:0; }
+  .screen li { padding:6px 10px; }
+  .screen li.on { background:var(--fg); color:var(--screen); font-weight:bold; }
+  .covers { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:8px; }
+  .covers i { aspect-ratio:1; border:2px solid var(--dim); background:repeating-conic-gradient(var(--fg) 0 25%,var(--screen) 0 50%) 0 0/8px 8px; }
+  .covers i:nth-child(3n+2) { background-size:16px 16px; }
+  .covers i:nth-child(3n) { background:repeating-linear-gradient(45deg,var(--fg) 0 4px,var(--screen) 4px 10px); }
+  .covers i:first-child { outline:3px solid var(--fg); }
+  .freq { font-size:52px; font-weight:bold; text-align:center; margin:18px 0 4px; }
+  .outer { width:144px; height:176px; background:#000; color:#fff; padding:8px; font-size:12px; }
+  .outer .art { height:100px; margin-bottom:8px; background:repeating-conic-gradient(#a5a0ff 0 25%,#352879 0 50%) 0 0/10px 10px; }
+  body[data-theme=lcd] .screen:not(.outer) { --fg:#1e2a1a; --dim:#5d6b52; }
+  .covers canvas, .outer canvas { width:100%; aspect-ratio:1; display:block; image-rendering:pixelated; }
+  .covers { gap:4px; } .covers figure { font-size:9px; line-height:1.25; white-space:nowrap; overflow:hidden; }
+  .covers figure:first-child canvas { outline:3px solid var(--fg); }
+  .outer canvas { width:100px; margin:0 auto 8px; }
+  .screen.full { width:300px; height:400px; display:flex; flex-direction:column; font-size:12px; line-height:1.35; }
+  .full .bar { display:flex; justify-content:space-between; gap:6px; padding:4px 8px; border-bottom:2px solid var(--fg); font-weight:bold; }
+  .full .body { flex:1; display:flex; flex-direction:column; gap:5px; padding:6px 8px; min-height:0; }
+  .full .split { display:flex; justify-content:space-between; align-items:center; gap:6px; color:var(--dim); }
+  .full .split b { color:var(--fg); }
+  .full .device { border:1px solid var(--fg); color:var(--fg); padding:0 6px; font-weight:bold; }
+  .full canvas { width:100%; height:auto; display:block; }
+  .full .center { text-align:center; }
+  .blocks { display:grid; grid-template-columns:repeat(24,1fr); gap:1px; height:11px; }
+  .blocks i { border:1px solid var(--dim); } .blocks i.on { background:var(--fg); border-color:var(--fg); }
+  .keys { display:flex; justify-content:center; gap:8px; }
+  .keys span { border:2px solid var(--fg); padding:2px 12px; font-weight:bold; }
+  .full ul li { display:flex; gap:10px; padding:2px 6px; } .full li span:last-child { margin-left:auto; }
+  .hints { margin-top:auto; text-align:center; font-size:9px; color:var(--dim); white-space:nowrap; }
+  .freq.big { font-size:54px; line-height:1; margin:0; }
+  .dial { position:relative; height:38px; border:2px solid var(--dim); font-size:9px; color:var(--dim); }
+  .dial i { position:absolute; top:4px; width:1px; height:7px; background:var(--dim); }
+  .dial i.major { height:13px; }
+  .dial span { position:absolute; top:20px; transform:translateX(-50%); }
+  .dial u { position:absolute; bottom:2px; width:4px; height:4px; margin-left:-2px; background:var(--fg); }
+  .dial em { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--fg); }
+  table { border-collapse:collapse; width:100%; }
+  td { border-bottom:1px solid var(--dim); padding:7px 8px; vertical-align:top; }
+  td:first-child { color:var(--fg); font-weight:bold; white-space:nowrap; }
+  footer { margin-top:64px; }
+</style>
+</head>
+<body data-theme="c64">
+<main>
+  <div class="row">
+    <img src="icon.png" alt="" width="48" height="48">
+    <a class="button" href="https://github.com/booth0189/Callback-RetroTunes">GitHub</a>
+  </div>
+
+  <h1>RetroTunes</h1>
+  <div class="stripes"></div>
+  <p class="lead">A retro music player for the Commodore Callback 8020. Spinning cassette, chunky pixel covers and real buttons.</p>
+  <div class="row">
+    <a class="button main" id="download" href="https://github.com/booth0189/Callback-RetroTunes/releases/latest">Download</a>
+    <span class="small">Free and open source. Runs on Sailfish OS.</span>
+  </div>
+
+  <h2>Press play</h2>
+  <div class="player">
+    <canvas id="tape" width="1140" height="708" role="img" aria-label="Animated cassette"></canvas>
+    <div class="row">
+      <button id="prev">4 ◀◀</button>
+      <button id="play" aria-pressed="false">5 ▶</button>
+      <button id="next">▶▶ 6</button>
+    </div>
+    <div class="row" id="themes">
+      <button data-t="c64" aria-pressed="true">C64</button>
+      <button data-t="amber" aria-pressed="false">Amber</button>
+      <button data-t="green" aria-pressed="false">Green</button>
+      <button data-t="lcd" aria-pressed="false">LCD</button>
+    </div>
+    <p class="small" style="text-align:center">Keys 4, 5 and 6 on your keyboard work too. No sound, just the tape.</p>
+  </div>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>Your library</h3><p>Artists, albums, songs, genres and folders, also from the memory card. Playlists are plain .m3u8 files.</p></div>
+    <div class="card"><h3>FM radio</h3><p>Uses the 8020's radio. Save stations on keys 1 to 9 and see the station text.</p></div>
+    <div class="card"><h3>Google Nest</h3><p>Press 9 to play on a Cast speaker on the same Wi-Fi, Apple Lossless included.</p></div>
+    <div class="card"><h3>Missing covers</h3><p>Looked up on MusicBrainz, only when you ask. Your music files stay as they are.</p></div>
+    <div class="card"><h3>Outer display</h3><p>Cover, title and artist on the front of the closed phone while music plays.</p></div>
+    <div class="card"><h3>And more</h3><p>Smart lists, shuffle and repeat, sleep timer, search, Dutch and English.</p></div>
+  </div>
+
+  <h2>Screens</h2>
+  <div class="screens">
+    <figure>
+      <div class="screen"><div class="title">RetroTunes</div><ul><li class="on">Now playing &gt;</li><li>Playlists &gt;</li><li>Artists &gt;</li><li>Albums &gt;</li><li>Songs &gt;</li><li>Folders &gt;</li><li>FM radio &gt;</li><li>Settings &gt;</li></ul></div>
+      <figcaption class="small">Main menu</figcaption>
+    </figure>
+    <figure>
+      <div class="screen"><div class="title">Albums</div><div class="covers" id="albums"></div></div>
+      <figcaption class="small">Album grid</figcaption>
+    </figure>
+    <figure>
+      <div class="screen outer"><canvas width="32" height="32" data-cover="0"></canvas><b>Night Drive</b><br>The Pixels</div>
+      <figcaption class="small">Outer display</figcaption>
+    </figure>
+  </div>
+  <div class="screens" style="margin-top:32px">
+    <figure>
+      <div class="screen full">
+        <div class="bar"><span>▶</span><span>Now playing</span><span>21:14</span></div>
+        <div class="body">
+          <div class="split"><span>3/12</span><span class="device">Playing on: Phone ▾</span><b>⇄ ↻</b></div>
+          <canvas id="screenTape" width="570" height="354" role="img" aria-label="Cassette on the player screen"></canvas>
+          <div class="split" style="justify-content:center">Neon Highway · 1986</div>
+          <div class="blocks" id="bar"></div>
+          <div class="split"><b>1:32</b><b>-2:41</b></div>
+          <div class="keys"><span>|◀◀</span><span>II</span><span>▶▶|</span></div>
+          <div class="hints">OK pause · ◀▶ previous/next · ▲▼ seek<br>9 device · * shuffle · # repeat · hold OK = options</div>
+        </div>
+      </div>
+      <figcaption class="small">The player</figcaption>
+    </figure>
+    <figure>
+      <div class="screen full">
+        <div class="bar"><span>▶</span><span>FM radio</span><span>21:15</span></div>
+        <div class="body">
+          <div class="split"><span>Stereo · Pop</span><b>1&nbsp; Radio Pixel</b></div>
+          <div class="freq big">98.4</div>
+          <div class="dial" id="dial"></div>
+          <div class="center">Now: Datasette - Rewind Me</div>
+          <div class="keys"><span>|◀◀</span><span>■</span><span>▶▶|</span></div>
+          <ul><li class="on"><span>1</span><span>Radio Pixel</span><span>98.4</span></li><li><span>2</span><span>Mono FM</span><span>101.2</span></li><li><span>3</span><span>Tape Deck Radio</span><span>104.6</span></li></ul>
+          <div class="hints">OK on/off · ◀▶ tune, hold = seek<br>▲▼ or 1-9 station · hold 1-9 = save<br>* save · # find all · hold OK = options</div>
+        </div>
+      </div>
+      <figcaption class="small">FM radio</figcaption>
+    </figure>
+  </div>
+  <p class="small" style="text-align:center">Illustrations of the screens, not screenshots. Albums, names and stations are made up.</p>
+
+  <h2>Keys</h2>
+  <table>
+    <tr><td>OK</td><td>open, play or pause. Hold for options</td></tr>
+    <tr><td>▲ ▼</td><td>move in lists, seek while playing</td></tr>
+    <tr><td>4 / 6</td><td>previous or next song</td></tr>
+    <tr><td>5</td><td>play or pause</td></tr>
+    <tr><td>*</td><td>shuffle</td></tr>
+    <tr><td>#</td><td>repeat: off, all, one</td></tr>
+    <tr><td>0</td><td>go to Now playing</td></tr>
+  </table>
+
+  <h2>Install</h2>
+  <ol>
+    <li>Download the latest <code>.rpm</code> from <a href="https://github.com/booth0189/Callback-RetroTunes/releases/latest">Releases</a>.</li>
+    <li>On the phone, turn on <em>Settings → Untrusted software</em>.</li>
+    <li>Copy the file to the phone and tap it in the file manager.</li>
+    <li>Open RetroTunes once, so it can set up the outer display.</li>
+  </ol>
+
+  <footer class="small">MIT license © 2026 booth0189. Unofficial: not made or endorsed by Commodore or Jolla.</footer>
+</main>
+
+<script src="cassette.js"></script>
+<script>
+  var songs = [["Night Drive", "The Pixels"], ["Rewind Me (Extended Cassette Version)", "Datasette"], ["Green Phosphor", "Mono Mode"]];
+  var n = 0, progress = 0.25, angleL = 0, angleR = 0, scroll = 0, playing = false, last = 0;
+  var canvas = document.getElementById("tape"), ctx = canvas.getContext("2d");
+  var playButton = document.getElementById("play");
+
+  // Made-up albums with made-up pixel art, drawn on a 32 x 32 canvas.
+  var albums = [["Neon Highway", "The Pixels"], ["Side B", "Datasette"], ["Phosphor", "Mono Mode"],
+                ["Moon Base", "Orbit 64"], ["Low Tide", "Sea Sprites"], ["Peaks", "8 Bit Alps"],
+                ["Heartbeat", "Joyport"], ["Checkmate", "Raster"], ["Raindrops", "SID & Nancy"]];
+  function paint(c, i) {
+    var g = c.getContext("2d");
+    function box(color, x, y, w, h) { g.fillStyle = color; g.fillRect(x, y, w, h); }
+    function disc(color, cx, cy, r) {
+      for (var y = -r; y <= r; y++) { var w = Math.round(Math.sqrt(r * r - y * y)); box(color, cx - w, cy + y, 2 * w, 1); }
+    }
+    var k;
+    if (i === 0) {          // sunset road
+      box("#2a1452", 0, 0, 32, 32); disc("#ff7a59", 16, 17, 9); box("#12082a", 0, 18, 32, 14);
+      for (k = 0; k < 14; k++) { box("#ff4fd8", 15 - k, 18 + k, 1, 1); box("#ff4fd8", 16 + k, 18 + k, 1, 1); }
+      for (k = 19; k < 32; k += 4) box("#ffd23f", 15, k, 2, 2);
+    } else if (i === 1) {   // tape stripes
+      box("#f1e7cd", 0, 0, 32, 32);
+      ["#3f9a94", "#f2c14e", "#f39237", "#d9443c"].forEach(function (col, n) { box(col, 0, 9 + 4 * n, 32, 4); });
+      disc("#2c2a26", 10, 17, 5); disc("#2c2a26", 22, 17, 5); disc("#f1e7cd", 10, 17, 2); disc("#f1e7cd", 22, 17, 2);
+    } else if (i === 2) {   // waveform
+      box("#021404", 0, 0, 32, 32);
+      for (k = 1; k < 31; k += 2) { var h = 3 + Math.round(Math.abs(Math.sin(k * 0.7) * 11)); box("#33ff66", k, 16 - h, 1, 2 * h); }
+    } else if (i === 3) {   // moon
+      box("#0b1030", 0, 0, 32, 32); disc("#e9e6df", 20, 12, 8); disc("#b9b6ae", 23, 10, 2); disc("#b9b6ae", 17, 15, 1);
+      for (k = 0; k < 18; k++) box("#fff", (k * 13 + 3) % 32, (k * 7 + 1) % 24, 1, 1);
+      box("#5b5f75", 0, 26, 32, 6); box("#a5a0ff", 6, 22, 7, 4);
+    } else if (i === 4) {   // sea
+      box("#ffcf8a", 0, 0, 32, 32); disc("#fff3d0", 24, 9, 4);
+      for (k = 0; k < 4; k++) { box(["#4fb3bf", "#2f8fa8", "#21708f", "#155070"][k], 0, 16 + 4 * k, 32, 4);
+        for (var x = (k % 2) * 3; x < 32; x += 6) box("#d8f6ff", x, 16 + 4 * k, 3, 1); }
+    } else if (i === 5) {   // mountains
+      box("#7ec8ff", 0, 0, 32, 32);
+      for (k = 0; k < 20; k++) box("#3c4a78", 11 - k, 12 + k, 2 * k, 1);
+      for (k = 0; k < 16; k++) box("#26305a", 23 - k, 16 + k, 2 * k, 1);
+      for (k = 0; k < 5; k++) box("#fff", 11 - k, 12 + k, 2 * k, 1);
+    } else if (i === 6) {   // heart
+      box("#2b0a1d", 0, 0, 32, 32); disc("#ff3b6b", 11, 13, 6); disc("#ff3b6b", 21, 13, 6);
+      for (k = 0; k < 12; k++) box("#ff3b6b", 5 + k, 15 + k, 22 - 2 * k, 1);
+      box("#ffd1dc", 8, 10, 3, 2);
+    } else if (i === 7) {   // checkerboard
+      for (var y = 0; y < 8; y++) for (var z = 0; z < 8; z++) box((y + z) % 2 ? "#111" : "#eee", z * 4, y * 4, 4, 4);
+      disc("#e8613a", 16, 16, 8);
+    } else {                // rain
+      box("#23304a", 0, 0, 32, 32); disc("#c9d2e8", 11, 9, 5); disc("#c9d2e8", 19, 8, 6); box("#c9d2e8", 7, 9, 19, 5);
+      for (k = 0; k < 16; k++) box("#6fc3ff", (k * 11 + 2) % 30, 16 + (k * 5) % 14, 1, 3);
+    }
+  }
+  function cover(i) { var c = document.createElement("canvas"); c.width = c.height = 32; paint(c, i); return c; }
+  var covers = [cover(0), cover(1), cover(2)];
+
+  albums.forEach(function (album, i) {
+    var f = document.createElement("figure");
+    f.appendChild(cover(i));
+    f.appendChild(document.createTextNode(album[0]));
+    document.getElementById("albums").appendChild(f);
+  });
+  document.querySelectorAll("canvas[data-cover]").forEach(function (c) { paint(c, +c.dataset.cover); });
+
+  for (var i = 0; i < 24; i++) {
+    var block = document.createElement("i");
+    if (i < 9) block.className = "on";
+    document.getElementById("bar").appendChild(block);
+  }
+  (function () {
+    var dial = document.getElementById("dial");
+    function at(mhz) { return (4 + (mhz - 87.5) / 20.5 * 92) + "%"; }
+    function mark(tag, mhz, cls, text) {
+      var e = document.createElement(tag); e.style.left = at(mhz);
+      if (cls) e.className = cls; if (text) e.textContent = text; dial.appendChild(e);
+    }
+    for (var m = 88; m <= 108; m++) { mark("i", m, m % 4 ? "" : "major"); if (m % 4 === 0) mark("span", m, "", m); }
+    [98.4, 101.2, 104.6].forEach(function (f) { mark("u", f); });
+    mark("em", 98.4);
+  })();
+
+  function draw() {
+    var css = getComputedStyle(document.body);
+    cassetteDraw(ctx, canvas.width, canvas.height, {
+      bg: css.getPropertyValue("--bg"), fg: css.getPropertyValue("--fg"), dim: css.getPropertyValue("--dim"),
+      edge: document.body.dataset.theme === "c64" ? "#a5a0ff" : "",
+      title: songs[n][0], artist: songs[n][1], progress: progress,
+      angleL: angleL, angleR: angleR, scroll: scroll, cover: covers[n]
+    });
+    var small = document.getElementById("screenTape");
+    cassetteDraw(small.getContext("2d"), small.width, small.height, {
+      edge: document.body.dataset.theme === "c64" ? "#a5a0ff" : "",
+      title: songs[0][0], artist: songs[0][1], progress: 0.36, angleL: 0.3, angleR: 0.8, scroll: 0, cover: covers[0]
+    });
+  }
+  function tick(now) {
+    if (!playing) return;
+    var dt = Math.min(0.1, (now - last) / 1000); last = now;
+    angleL -= dt * 30 * Math.PI / cassetteReelRadius(progress, true);
+    angleR -= dt * 30 * Math.PI / cassetteReelRadius(progress, false);
+    scroll += dt;
+    progress = (progress + dt / 60) % 1;
+    draw();
+    requestAnimationFrame(tick);
+  }
+  function toggle() {
+    playing = !playing;
+    playButton.textContent = playing ? "5 II" : "5 ▶";
+    playButton.setAttribute("aria-pressed", playing);
+    if (playing) { last = performance.now(); requestAnimationFrame(tick); }
+  }
+  function skip(step) { n = (n + step + songs.length) % songs.length; progress = 0; scroll = 0; draw(); }
+
+  playButton.onclick = toggle;
+  document.getElementById("prev").onclick = function () { skip(-1); };
+  document.getElementById("next").onclick = function () { skip(1); };
+  document.addEventListener("keydown", function (e) {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "5") toggle(); else if (e.key === "4") skip(-1); else if (e.key === "6") skip(1);
+  });
+  document.getElementById("themes").onclick = function (e) {
+    var theme = e.target.dataset.t;
+    if (!theme) return;
+    document.body.dataset.theme = theme;
+    this.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === e.target); });
+    draw();
+  };
+  draw();
+
+  // Point the Download button straight at the .rpm of the newest release.
+  // If GitHub cannot be reached, it keeps leading to the release page.
+  fetch("https://api.github.com/repos/booth0189/Callback-RetroTunes/releases/latest")
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (release) {
+      var rpm = release.assets.find(function (a) { return /\.rpm$/.test(a.name); });
+      if (!rpm) return;
+      var button = document.getElementById("download");
+      button.href = rpm.browser_download_url;
+      button.textContent = "Download " + rpm.name;
+    })
+    .catch(function () {});
+</script>
+</body>
+</html>
