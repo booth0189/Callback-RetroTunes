@@ -74,14 +74,6 @@
   .dial span { position:absolute; top:20px; transform:translateX(-50%); }
   .dial u { position:absolute; bottom:2px; width:4px; height:4px; margin-left:-2px; background:var(--fg); }
   .dial em { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--fg); }
-  /* Same height for tape and cover, so nothing jumps when you tap. */
-  .media { max-width:560px; aspect-ratio:380/236; margin:0 auto 16px; cursor:pointer; }
-  .media #tape { margin:0; }
-  .media[aria-pressed=true] #tape, .media[aria-pressed=false] .sleeve { display:none; }
-  .sleeve { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center; }
-  .sleeve canvas { height:70%; aspect-ratio:1; border:3px solid var(--fg); padding:4px; image-rendering:pixelated; }
-  .sleeve b { color:var(--fg); }
-  .sleeve span { font-size:14px; line-height:1.3; }
   table { border-collapse:collapse; width:100%; }
   td { border-bottom:1px solid var(--dim); padding:7px 8px; vertical-align:top; }
   td:first-child { color:var(--fg); font-weight:bold; white-space:nowrap; }
@@ -105,10 +97,7 @@
 
   <h2>Press play</h2>
   <div class="player">
-    <div class="media" id="media" role="button" tabindex="0" aria-pressed="false" aria-label="Switch between cassette and album cover">
-      <canvas id="tape" width="1140" height="708" role="img" aria-label="Animated cassette"></canvas>
-      <div class="sleeve"><canvas id="sleeve" width="32" height="32"></canvas><b id="sleeveTitle"></b><span id="sleeveArtist"></span></div>
-    </div>
+    <canvas id="tape" width="1140" height="708" role="img" aria-label="Animated cassette"></canvas>
     <div class="row">
       <button id="prev">4 ◀◀</button>
       <button id="play" aria-pressed="false">5 ▶</button>
@@ -120,7 +109,7 @@
       <button data-t="green" aria-pressed="false">Green</button>
       <button data-t="lcd" aria-pressed="false">LCD</button>
     </div>
-    <p class="small" style="text-align:center">Tap the cassette to see the album cover, just like in the app. Keys 4, 5 and 6 on your keyboard work too. No sound, just the tape.</p>
+    <p class="small" style="text-align:center">Keys 4, 5 and 6 on your keyboard work too. No sound, just the tape.</p>
   </div>
 
   <h2>What it does</h2>
@@ -294,9 +283,6 @@
       title: songs[n][0], artist: songs[n][1], progress: progress,
       angleL: angleL, angleR: angleR, scroll: scroll, cover: covers[n]
     });
-    paint(document.getElementById("sleeve"), n);
-    document.getElementById("sleeveTitle").textContent = songs[n][0];
-    document.getElementById("sleeveArtist").textContent = songs[n][1];
     var small = document.getElementById("screenTape");
     cassetteDraw(small.getContext("2d"), small.width, small.height, {
       edge: document.body.dataset.theme === "c64" ? "#a5a0ff" : "",
@@ -322,11 +308,6 @@
   function skip(step) { n = (n + step + songs.length) % songs.length; progress = 0; scroll = 0; draw(); }
 
   playButton.onclick = toggle;
-  var media = document.getElementById("media");
-  media.onclick = function () { media.setAttribute("aria-pressed", media.getAttribute("aria-pressed") !== "true"); };
-  media.onkeydown = function (e) {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); media.click(); }
-  };
   document.getElementById("prev").onclick = function () { skip(-1); };
   document.getElementById("next").onclick = function () { skip(1); };
   document.addEventListener("keydown", function (e) {
